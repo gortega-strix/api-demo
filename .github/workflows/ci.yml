@@ -1,0 +1,36 @@
+name: CI api-demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Cancela runs redundantes en la misma rama ante pushes rápidos
+concurrency:
+  group: ci-api-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # Sin pasos de build: toda la orquestación vive en ci-central
+  ci:
+    uses: gortega-strix/ci-central/.github/workflows/ci-template.yml@main
+    with:
+      image-name: api-demo
+      node-version: '24'
+    permissions:
+      contents: read
+      packages: write
+
+  despliegue-simulado:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: produccion
+    steps:
+      - name: Simular despliegue
+        run: echo "Iniciando despliegue hacia Producción"

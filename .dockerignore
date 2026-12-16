@@ -1,0 +1,11 @@
+node_modules
+dist
+npm-debug.log
+.git
+.github
+test
+coverage
+.env
+Dockerfile
+.dockerignore
+*.tsbuildinfo

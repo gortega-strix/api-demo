@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Build de producción: solo src, dist plano (dist/index.js).
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
