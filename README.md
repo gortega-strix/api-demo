@@ -19,7 +19,16 @@ npm run dev         # node --watch src/index.ts
 npm run build && npm start
 ```
 
-Variables de entorno:
+Variables de entorno (sin dotenv: Node lee `.env` nativo con `--env-file-if-exists` en `dev` y `start`; crealo en la raíz y está en `.gitignore`):
+
+```bash
+# .env
+WEBHOOK_SECRET=demo123
+PORT=3000
+DATABASE_PATH=data/events.db
+WEBHOOK_RATE_LIMIT=120
+LOG_LEVEL=info
+```
 
 | Variable               | Default          | Uso                                                |
 | ---------------------- | ---------------- | -------------------------------------------------- |
