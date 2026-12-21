@@ -1,10 +1,10 @@
 # api-demo — Webhook receiver con HMAC (TypeScript)
 
-Microservicio demo en Node 24 + TypeScript que recibe webhooks estilo GitHub,
+Microservicio demo en Node 26 + TypeScript que recibe webhooks estilo GitHub,
 verifica `X-Hub-Signature-256` con `WEBHOOK_SECRET` y los lista.
 
 Toda la CI vive en `gortega-strix/ci-central`. Este repo solo la consume.
-Sin `tsx` ni `ts-node`: Node 24 ejecuta los `.ts` nativo (type stripping);
+Sin `tsx` ni `ts-node`: Node 26 ejecuta los `.ts` nativo (type stripping);
 `tsc` solo se usa para el build de producción (`rewriteRelativeImportExtensions`).
 
 ## Correr local

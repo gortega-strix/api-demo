@@ -22,7 +22,7 @@ jobs:
     uses: gortega-strix/ci-central/.github/workflows/ci-template.yml@main
     with:
       image-name: api-demo
-      node-version: '24'
+      node-version: '26'
     permissions:
       contents: read
       packages: write
