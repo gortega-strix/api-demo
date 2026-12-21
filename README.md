@@ -1,7 +1,8 @@
 # api-demo — Webhook receiver con HMAC (TypeScript)
 
 Microservicio demo en Node 26 + TypeScript que recibe webhooks estilo GitHub,
-verifica `X-Hub-Signature-256` con `WEBHOOK_SECRET` y los lista.
+verifica `X-Hub-Signature-256` con `WEBHOOK_SECRET`, los persiste en SQLite y
+expone un dashboard, Swagger UI y métricas Prometheus.
 
 Toda la CI vive en `gortega-strix/ci-central`. Este repo solo la consume.
 Sin `tsx` ni `ts-node`: Node 26 ejecuta los `.ts` nativo (type stripping);
@@ -13,9 +14,35 @@ Sin `tsx` ni `ts-node`: Node 26 ejecuta los `.ts` nativo (type stripping);
 npm install
 npm run typecheck   # tsc --noEmit (src + test)
 npm test            # node --test directo sobre .ts
+npm run coverage    # tests + umbrales 90% líneas/ramas/funciones
 npm run dev         # node --watch src/index.ts
 npm run build && npm start
 ```
+
+Variables de entorno:
+
+| Variable | Default | Uso |
+|---|---|---|
+| `PORT` | `3000` | Puerto HTTP |
+| `WEBHOOK_SECRET` | — | Secreto HMAC obligatorio para `POST /api/webhooks` |
+| `DATABASE_PATH` | `data/events.db` | Archivo SQLite (`:memory:` en tests) |
+| `WEBHOOK_RATE_LIMIT` | `120` | Máximo de POST por minuto por IP (`0` desactiva) |
+| `LOG_LEVEL` | `info` | Nivel de pino (`silent` en tests) |
+| `GIT_SHA` / `BUILD_AT` | `dev` / — | Inyectados por la CI en la imagen |
+
+## Endpoints
+
+- `GET /` — dashboard HTML de eventos (lista + detalle).
+- `GET /docs` — Swagger UI; `GET /openapi.json` — contrato OpenAPI 3.
+- `POST /api/webhooks` — valida firma y payload, persiste y deduplica por `delivery`
+  (idempotente: 202 con `duplicate: true` y mismo `id`). `401` firma inválida,
+  `400` payload inválido, `429` rate limit con `Retry-After`.
+- `GET /api/events?type=&limit=` y `GET /api/events/:id` — consulta (máx. 100 eventos).
+- `GET /health`, `GET /ready` (verifica la base), `GET /version` (expone `GIT_SHA`).
+- `GET /metrics` — métricas Prometheus (`api_demo_http_requests_total`,
+  `api_demo_webhooks_total`, histograma de duración, default metrics).
+- Todas las respuestas incluyen `x-request-id`; los logs son JSON estructurados
+  (pino) con redacción de `authorization`, `x-hub-signature-256` y cookies.
 
 ## Probar firma
 
@@ -23,23 +50,17 @@ npm run build && npm start
 export WEBHOOK_SECRET=demo123
 node -e "
 const c=require('node:crypto');
-const b=JSON.stringify({event:'push',payload:{ref:'main'}});
+const b=JSON.stringify({event:'push',payload:{ref:'main'},delivery:'demo-1'});
 console.log('sha256='+c.createHmac('sha256',process.env.WEBHOOK_SECRET).update(b).digest('hex'));
 console.log(b);
 "
 curl -X POST localhost:3000/api/webhooks \
   -H 'Content-Type: application/json' \
   -H 'X-Hub-Signature-256: sha256=...' \
-  -d '{"event":"push","payload":{"ref":"main"}}'
+  -d '{"event":"push","payload":{"ref":"main"},"delivery":"demo-1"}'
 ```
-
-## Endpoints
-
-- `GET /health`, `GET /ready`, `GET /version` (expone `GIT_SHA` del tag)
-- `POST /api/webhooks`, `GET /api/events`, `GET /api/events/:id`
-- `GET /openapi.json`
 
 ## Bonus
 
-El job `despliegue-simulado` usa `environment: produccion`.
-Crealo en GitHub con tu usuario como required reviewer para la aprobación manual.
+El job `despliegue-simulado` usa `environment: produccion` con required reviewers:
+la aprobación manual pausa el job antes de imprimir `"Iniciando despliegue hacia Producción"`.

@@ -15,6 +15,7 @@ concurrency:
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 jobs:
   # Sin pasos de build: toda la orquestación vive en ci-central
@@ -26,6 +27,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
 
   despliegue-simulado:
     needs: ci
