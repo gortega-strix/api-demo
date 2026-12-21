@@ -2,6 +2,7 @@ import express, { type Application, type Request, type Response } from 'express'
 import { z } from 'zod';
 import { verifySignature } from './verify.ts';
 import { addEvent, getEvent, listEvents } from './store.ts';
+import { webhookRateLimiter } from './rateLimit.ts';
 
 /** Request con el body crudo capturado para verificar el HMAC. */
 interface RawBodyRequest extends Request {
@@ -51,7 +52,7 @@ app.get('/version', (_req: Request, res: Response): void => {
   });
 });
 
-app.post('/api/webhooks', (req: Request, res: Response): void => {
+app.post('/api/webhooks', webhookRateLimiter, (req: Request, res: Response): void => {
   const secret = process.env.WEBHOOK_SECRET;
   if (!secret) {
     res.status(500).json({ error: 'WEBHOOK_SECRET no configurado' });
@@ -69,7 +70,7 @@ app.post('/api/webhooks', (req: Request, res: Response): void => {
     return;
   }
   const item = addEvent(parsed.data);
-  res.status(202).json({ id: item.id });
+  res.status(202).json({ id: item.event.id, duplicate: item.duplicate });
 });
 
 app.get('/api/events', (req: Request, res: Response): void => {

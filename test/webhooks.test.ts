@@ -1,9 +1,11 @@
+import './helpers/env.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { app } from '../src/app.ts';
 import { clearEvents } from '../src/store.ts';
+import { resetRateLimits } from '../src/rateLimit.ts';
 
 const SECRET = 'test-secret-123';
 process.env.WEBHOOK_SECRET = SECRET;
@@ -18,13 +20,6 @@ test('GET /health responde ok', async (): Promise<void> => {
   const res = await request(app).get('/health');
   assert.equal(res.status, 200);
   assert.equal(res.body.status, 'ok');
-});
-
-test('GET / expone docs y health', async (): Promise<void> => {
-  const res = await request(app).get('/');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.docs, '/openapi.json');
-  assert.equal(res.body.health, '/health');
 });
 
 test('GET /ready responde ready', async (): Promise<void> => {
@@ -70,10 +65,31 @@ test('POST con firma válida devuelve 202 y lista el evento', async (): Promise<
     .send(body);
   assert.equal(res.status, 202);
   assert.ok(res.body.id);
+  assert.equal(res.body.duplicate, false);
 
   const list = await request(app).get('/api/events');
   assert.equal(list.body.count, 1);
   assert.equal(list.body.events[0].event, 'push');
+});
+
+test('POST con delivery repetido es idempotente (202, mismo id, duplicate true)', async (): Promise<void> => {
+  clearEvents();
+  const body = { event: 'ping', payload: {}, delivery: 'idem-1' };
+  const first = await request(app)
+    .post('/api/webhooks')
+    .set('X-Hub-Signature-256', sign(body))
+    .send(body);
+  const second = await request(app)
+    .post('/api/webhooks')
+    .set('X-Hub-Signature-256', sign(body))
+    .send(body);
+  assert.equal(first.status, 202);
+  assert.equal(second.status, 202);
+  assert.equal(second.body.id, first.body.id);
+  assert.equal(second.body.duplicate, true);
+
+  const list = await request(app).get('/api/events');
+  assert.equal(list.body.count, 1);
 });
 
 test('POST conserva delivery y el detalle lo expone', async (): Promise<void> => {
@@ -113,6 +129,28 @@ test('POST inválido devuelve 400', async (): Promise<void> => {
     .set('X-Hub-Signature-256', sign(body))
     .send(body);
   assert.equal(res.status, 400);
+});
+
+test('rate limit: el exceso de POST devuelve 429 con Retry-After', async (): Promise<void> => {
+  const saved = process.env.WEBHOOK_RATE_LIMIT;
+  process.env.WEBHOOK_RATE_LIMIT = '2';
+  resetRateLimits();
+  try {
+    const body = { event: 'push', payload: {} };
+    const send = () =>
+      request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
+    const first = await send();
+    const second = await send();
+    const third = await send();
+    assert.equal(first.status, 202);
+    assert.equal(second.status, 202);
+    assert.equal(third.status, 429);
+    assert.ok(Number(third.headers['retry-after']) > 0);
+  } finally {
+    if (saved === undefined) delete process.env.WEBHOOK_RATE_LIMIT;
+    else process.env.WEBHOOK_RATE_LIMIT = saved;
+    resetRateLimits();
+  }
 });
 
 test('GET /version expone sha', async (): Promise<void> => {

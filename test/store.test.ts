@@ -1,20 +1,52 @@
+import './helpers/env.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addEvent, clearEvents, getEvent, listEvents } from '../src/store.ts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  addEvent,
+  clearEvents,
+  closeStore,
+  getEvent,
+  listEvents,
+  ping,
+} from '../src/store.ts';
 
 test('addEvent guarda con id, fecha y delivery null por defecto', (): void => {
   clearEvents();
-  const item = addEvent({ event: 'push', payload: { ref: 'main' } });
-  assert.ok(item.id);
-  assert.equal(item.delivery, null);
-  assert.ok(item.receivedAt);
-  assert.equal(getEvent(item.id)?.event, 'push');
+  const { event, duplicate } = addEvent({ event: 'push', payload: { ref: 'main' } });
+  assert.equal(duplicate, false);
+  assert.ok(event.id);
+  assert.equal(event.delivery, null);
+  assert.ok(event.receivedAt);
+  assert.equal(getEvent(event.id)?.event, 'push');
 });
 
 test('addEvent conserva delivery cuando viene', (): void => {
   clearEvents();
-  const item = addEvent({ event: 'ping', payload: {}, delivery: 'd-1' });
-  assert.equal(item.delivery, 'd-1');
+  const { event } = addEvent({ event: 'ping', payload: {}, delivery: 'd-1' });
+  assert.equal(event.delivery, 'd-1');
+});
+
+test('addEvent deduplica por delivery: devuelve el existente sin duplicar', (): void => {
+  clearEvents();
+  const first = addEvent({ event: 'push', payload: { a: 1 }, delivery: 'dup-1' });
+  const second = addEvent({ event: 'push', payload: { a: 2 }, delivery: 'dup-1' });
+  assert.equal(first.duplicate, false);
+  assert.equal(second.duplicate, true);
+  assert.equal(second.event.id, first.event.id);
+  assert.equal(second.event.payload.a, 1);
+  assert.equal(listEvents().count, 1);
+});
+
+test('deliveries distintas y null no deduplican', (): void => {
+  clearEvents();
+  addEvent({ event: 'push', payload: {} });
+  addEvent({ event: 'push', payload: {} });
+  addEvent({ event: 'push', payload: {}, delivery: 'a' });
+  addEvent({ event: 'push', payload: {}, delivery: 'b' });
+  assert.equal(listEvents().count, 4);
 });
 
 test('el store capa en 100 eventos (los más nuevos primero)', (): void => {
@@ -53,4 +85,33 @@ test('getEvent devuelve null para id desconocido y clearEvents vacía', (): void
   assert.equal(listEvents().count, 1);
   clearEvents();
   assert.equal(listEvents().count, 0);
+});
+
+test('ping responde true con la base disponible', (): void => {
+  assert.equal(ping(), true);
+});
+
+test('persistencia: los eventos sobreviven al cierre y reapertura de la DB', (): void => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'api-demo-db-'));
+  const dbPath = path.join(dir, 'events.db');
+  const previous = process.env.DATABASE_PATH;
+
+  try {
+    closeStore();
+    process.env.DATABASE_PATH = dbPath;
+    clearEvents();
+    const { event } = addEvent({ event: 'push', payload: { ref: 'main' }, delivery: 'p-1' });
+    closeStore();
+
+    // Reabre desde el archivo en disco
+    const after = listEvents();
+    assert.equal(after.count, 1);
+    assert.equal(after.events[0].id, event.id);
+    assert.equal(after.events[0].delivery, 'p-1');
+    assert.equal(ping(), true);
+  } finally {
+    closeStore();
+    process.env.DATABASE_PATH = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
