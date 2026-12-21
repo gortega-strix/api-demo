@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
-import { verifySignature } from './verify.ts';
-import { addEvent, getEvent, listEvents, ping } from './store.ts';
-import { webhookRateLimiter } from './rateLimit.ts';
 import { httpLogger, logger } from './logger.ts';
 import { metricsMiddleware, metricsText, registry, webhookResults } from './metrics.ts';
 import { openApiDocument } from './openapi.ts';
+import { webhookRateLimiter } from './rateLimit.ts';
+import { addEvent, clearEvents, getEvent, listEvents, ping } from './store.ts';
+import { verifySignature } from './verify.ts';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -17,7 +17,6 @@ interface RawBodyRequest extends Request {
   rawBody?: Buffer;
 }
 
-// Zod 4: record con key + value explícitos.
 const webhookSchema = z.object({
   event: z.string().min(1).max(64),
   payload: z.record(z.string(), z.unknown()),
@@ -26,7 +25,7 @@ const webhookSchema = z.object({
 
 export const app: Application = express();
 
-// Logs estructurados con request id + métricas Prometheus.
+// Logs estructurados con request id + métricas.
 app.use(httpLogger);
 app.use(metricsMiddleware);
 
@@ -99,8 +98,11 @@ app.post('/api/webhooks', webhookRateLimiter, (req: Request, res: Response): voi
 });
 
 app.get('/api/events', (req: Request, res: Response): void => {
-  // req.query en Express 5 se trata como desconocido y se filtra en listEvents.
   res.json(listEvents({ type: req.query.type, limit: req.query.limit }));
+});
+
+app.delete('/api/events', (_req: Request, res: Response): void => {
+  res.json({ deleted: clearEvents() });
 });
 
 app.get('/api/events/:id', (req: Request, res: Response): void => {

@@ -1,6 +1,6 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 export interface WebhookPayload {
@@ -76,9 +76,9 @@ function toEvent(row: EventRow): WebhookEvent {
 export function addEvent(input: WebhookPayload): AddEventResult {
   const conn = connection();
   if (input.delivery) {
-    const existing = conn
-      .prepare('SELECT * FROM webhook_events WHERE delivery = ?')
-      .get(input.delivery) as unknown as EventRow | undefined;
+    const existing = conn.prepare('SELECT * FROM webhook_events WHERE delivery = ?').get(input.delivery) as unknown as
+      | EventRow
+      | undefined;
     if (existing) return { event: toEvent(existing), duplicate: true };
   }
   const item: WebhookEvent = {
@@ -89,9 +89,7 @@ export function addEvent(input: WebhookPayload): AddEventResult {
     receivedAt: new Date().toISOString(),
   };
   conn
-    .prepare(
-      'INSERT INTO webhook_events (id, event, payload, delivery, received_at) VALUES (?, ?, ?, ?, ?)',
-    )
+    .prepare('INSERT INTO webhook_events (id, event, payload, delivery, received_at) VALUES (?, ?, ?, ?, ?)')
     .run(item.id, item.event, JSON.stringify(item.payload), item.delivery, item.receivedAt);
   conn
     .prepare(
@@ -106,15 +104,12 @@ export function listEvents(filter: EventFilter = {}): { count: number; events: W
   const wanted = typeof filter.type === 'string' ? filter.type : undefined;
   const n = Math.min(Math.max(Number(filter.limit) || 20, 1), 100);
   const total = wanted
-    ? (conn
-        .prepare('SELECT COUNT(*) AS c FROM webhook_events WHERE event = ?')
-        .get(wanted) as unknown as { c: number }).c
+    ? (conn.prepare('SELECT COUNT(*) AS c FROM webhook_events WHERE event = ?').get(wanted) as unknown as { c: number })
+        .c
     : (conn.prepare('SELECT COUNT(*) AS c FROM webhook_events').get() as unknown as { c: number }).c;
   const rows = wanted
     ? (conn
-        .prepare(
-          'SELECT * FROM webhook_events WHERE event = ? ORDER BY received_at DESC, rowid DESC LIMIT ?',
-        )
+        .prepare('SELECT * FROM webhook_events WHERE event = ? ORDER BY received_at DESC, rowid DESC LIMIT ?')
         .all(wanted, n) as unknown as EventRow[])
     : (conn
         .prepare('SELECT * FROM webhook_events ORDER BY received_at DESC, rowid DESC LIMIT ?')
@@ -123,14 +118,15 @@ export function listEvents(filter: EventFilter = {}): { count: number; events: W
 }
 
 export function getEvent(id: string): WebhookEvent | null {
-  const row = connection()
-    .prepare('SELECT * FROM webhook_events WHERE id = ?')
-    .get(id) as unknown as EventRow | undefined;
+  const row = connection().prepare('SELECT * FROM webhook_events WHERE id = ?').get(id) as unknown as
+    | EventRow
+    | undefined;
   return row ? toEvent(row) : null;
 }
 
-export function clearEvents(): void {
-  connection().exec('DELETE FROM webhook_events');
+export function clearEvents(): number {
+  const result = connection().prepare('DELETE FROM webhook_events').run();
+  return Number(result.changes);
 }
 
 export function ping(): boolean {

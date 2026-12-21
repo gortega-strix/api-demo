@@ -1,5 +1,5 @@
+import type { NextFunction, Request, Response } from 'express';
 import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
-import type { Request, Response, NextFunction } from 'express';
 
 export const registry = new Registry();
 collectDefaultMetrics({ register: registry });

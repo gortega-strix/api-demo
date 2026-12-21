@@ -144,6 +144,18 @@ export const openApiDocument = {
           },
         },
       },
+      delete: {
+        tags: ['webhooks'],
+        summary: 'Borra todos los eventos guardados',
+        responses: {
+          '200': {
+            description: 'Cantidad borrada',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeletedEvents' } },
+            },
+          },
+        },
+      },
     },
     '/api/events/{id}': {
       get: {
@@ -228,6 +240,7 @@ export const openApiDocument = {
         },
       },
       Error: { type: 'object', properties: { error: { type: 'string' } } },
+      DeletedEvents: { type: 'object', properties: { deleted: { type: 'integer' } } },
     },
   },
 };

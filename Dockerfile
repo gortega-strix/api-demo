@@ -1,4 +1,4 @@
-# Fase de compilación TypeScript: instala todo (incl. devDeps) y emite dist/
+# Fase de compilación TypeScript: instala todo y emite dist/
 FROM node:26-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json* ./
@@ -6,7 +6,7 @@ RUN npm ci
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build \
- && npm prune --omit=dev
+  && npm prune --omit=dev
 
 # Fase de ejecución productiva: solo dependencias prod, sin toolchain TS
 FROM node:26-alpine AS runner

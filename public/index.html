@@ -7,27 +7,37 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f6f7f9;
+        --bg: #f4f6f9;
         --panel: #ffffff;
-        --ink: #16181d;
-        --muted: #5c6570;
-        --line: #dfe3e8;
+        --ink: #14171c;
+        --muted: #5b6572;
+        --line: #dde2e8;
         --accent: #1f6feb;
         --accent-soft: #e8f0fe;
         --ok: #1a7f37;
+        --ok-soft: #e6f4ea;
+        --err: #b42318;
+        --err-soft: #fdecea;
         --warn: #b45309;
+        --warn-soft: #fef3c7;
+        --code-bg: #f1f3f6;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0f1115;
-          --panel: #171a21;
+          --bg: #0e1116;
+          --panel: #161a21;
           --ink: #e6e9ef;
           --muted: #9aa4b2;
           --line: #2a303b;
           --accent: #58a6ff;
           --accent-soft: #1b2738;
           --ok: #3fb950;
-          --warn: #d29922;
+          --ok-soft: #16301f;
+          --err: #f87171;
+          --err-soft: #3a1d1d;
+          --warn: #fbbf24;
+          --warn-soft: #3a2e12;
+          --code-bg: #10141a;
         }
       }
       * { box-sizing: border-box; }
@@ -42,59 +52,121 @@
       header {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
         gap: 12px;
-        padding: 18px 24px;
+        padding: 16px 24px;
         border-bottom: 1px solid var(--line);
         background: var(--panel);
       }
       h1 { font-size: 17px; margin: 0; font-weight: 650; }
-      h1 small { color: var(--muted); font-weight: 400; margin-left: 8px; }
+      h1 small { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 13px; }
+      .sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
       nav a {
         color: var(--accent);
         text-decoration: none;
         margin-left: 14px;
         font-weight: 500;
+        font-size: 13px;
       }
       nav a:hover { text-decoration: underline; }
-      main {
+      main.grid {
         display: grid;
-        grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.2fr);
+        grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
         gap: 16px;
-        padding: 20px 24px;
-        max-width: 1200px;
+        padding: 18px 24px 28px;
+        max-width: 1320px;
         margin: 0 auto;
+        align-items: start;
       }
-      @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+      @media (max-width: 880px) { main.grid { grid-template-columns: 1fr; } }
+      .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
       .panel {
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 10px;
         overflow: hidden;
+        min-width: 0;
       }
       .panel-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         padding: 10px 14px;
         border-bottom: 1px solid var(--line);
       }
-      .panel-head h2 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-      .count { font-size: 12px; color: var(--muted); }
+      .panel-head h2 {
+        font-size: 12px;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+      .body { padding: 14px; }
+      .tag { font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+      .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+      .row .field { margin-bottom: 10px; }
+      input, textarea, select {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 9px;
+        width: 100%;
+        font-size: 13px;
+      }
+      textarea, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+      textarea { resize: vertical; min-height: 92px; }
+      input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
       button {
         font: inherit;
+        font-size: 13px;
         border: 1px solid var(--line);
         background: transparent;
         color: var(--ink);
-        border-radius: 6px;
-        padding: 4px 10px;
+        border-radius: 7px;
+        padding: 6px 11px;
         cursor: pointer;
       }
       button:hover { border-color: var(--accent); color: var(--accent); }
-      ul.events { list-style: none; margin: 0; padding: 0; max-height: 68vh; overflow-y: auto; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+      button.primary:hover { filter: brightness(1.08); color: #fff; }
+      button.danger:hover { border-color: var(--err); color: var(--err); }
+      .result { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+      .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+      .pill.idle { color: var(--muted); background: var(--bg); }
+      .pill.ok { color: var(--ok); background: var(--ok-soft); }
+      .pill.err { color: var(--err); background: var(--err-soft); }
+      .pill.warn { color: var(--warn); background: var(--warn-soft); }
+      .meta { font-size: 12px; color: var(--muted); }
+      pre {
+        margin: 0;
+        padding: 12px;
+        overflow: auto;
+        max-height: 300px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: var(--code-bg);
+        border-radius: 8px;
+        border: 1px solid var(--line);
+      }
+      details { margin-top: 10px; }
+      summary { cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 500; }
+      details pre { margin-top: 8px; }
+      .event-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+      .event-tools .field { margin: 0; flex: 1 1 110px; }
+      .event-tools .field.narrow { flex: 0 0 90px; }
+      .count { font-size: 12px; color: var(--muted); margin-left: auto; }
+      ul.events { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
       ul.events li {
-        padding: 10px 14px;
+        padding: 9px 14px;
         border-bottom: 1px solid var(--line);
         cursor: pointer;
         display: grid;
@@ -103,7 +175,8 @@
         align-items: center;
       }
       ul.events li:last-child { border-bottom: 0; }
-      ul.events li:hover, ul.events li.selected { background: var(--accent-soft); }
+      ul.events li:hover { background: var(--accent-soft); }
+      ul.events li.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
       .badge {
         font-size: 11px;
         font-weight: 600;
@@ -113,60 +186,244 @@
         color: var(--accent);
         white-space: nowrap;
       }
-      .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
-      .empty { padding: 24px 14px; color: var(--muted); text-align: center; }
-      pre {
-        margin: 0;
-        padding: 14px;
-        overflow: auto;
-        max-height: 68vh;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 12.5px;
-        white-space: pre-wrap;
-        word-break: break-word;
-      }
-      .status { color: var(--muted); font-size: 12px; padding: 8px 0 0; }
-      .err { color: var(--warn); }
+      .evmeta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .empty { padding: 22px 14px; color: var(--muted); text-align: center; font-size: 13px; }
+      .status-line { padding: 0 14px; font-size: 12px; color: var(--muted); }
+      .status-line:not(:empty) { padding: 8px 14px; }
+      .err-text { color: var(--err); }
+      .ops-out { min-height: 56px; white-space: pre-wrap; }
+      footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 24px 22px; }
     </style>
   </head>
   <body>
     <header>
-      <h1>api-demo <small>Webhook receiver · HMAC-SHA256</small></h1>
+      <div>
+        <h1>api-demo <small>Webhook receiver · HMAC-SHA256</small></h1>
+        <p class="sub">Consola de prueba end-to-end: firmar, enviar, verificar y auditar el circuito completo.</p>
+      </div>
       <nav>
         <a href="/docs">Swagger UI</a>
         <a href="/openapi.json">OpenAPI</a>
-        <a href="/health">Health</a>
         <a href="/metrics">Metrics</a>
       </nav>
     </header>
-    <main>
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Eventos recibidos</h2>
-          <span class="count" id="count">—</span>
-          <button id="refresh" type="button">Actualizar</button>
-        </div>
-        <div id="status" class="status" hidden></div>
-        <ul class="events" id="list"></ul>
-      </section>
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Detalle del evento</h2>
-        </div>
-        <pre id="detail">Seleccioná un evento de la lista.</pre>
-      </section>
-    </main>
-    <script>
-      const listEl = document.getElementById('list');
-      const countEl = document.getElementById('count');
-      const detailEl = document.getElementById('detail');
-      const statusEl = document.getElementById('status');
-      let selectedId = null;
 
-      function setStatus(text, isError) {
-        statusEl.hidden = !text;
-        statusEl.textContent = text || '';
-        statusEl.className = isError ? 'status err' : 'status';
+    <main class="grid">
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>1 · Probar webhook · POST /api/webhooks</h2>
+            <span class="tag">Consola</span>
+          </div>
+          <div class="body">
+            <form id="webhook-form" novalidate>
+              <div class="row">
+                <label class="field">Evento
+                  <input id="wh-event" value="push" maxlength="64" autocomplete="off" />
+                </label>
+                <label class="field">Delivery (opcional)
+                  <input id="wh-delivery" maxlength="128" autocomplete="off" placeholder="demo-1 — repetilo para dedupe" />
+                </label>
+              </div>
+              <label class="field">Payload (JSON)
+                <textarea id="wh-payload" spellcheck="false">{"ref":"refs/heads/main"}</textarea>
+              </label>
+              <label class="field">WEBHOOK_SECRET (queda solo en tu navegador)
+                <input id="wh-secret" type="password" autocomplete="off" placeholder="demo123" />
+              </label>
+              <p class="hint">
+                La firma HMAC-SHA256 se calcula con Web Crypto sobre el body exacto que se envía; el secreto nunca se manda a la API.
+                Funciona en localhost o HTTPS.
+              </p>
+              <div class="actions">
+                <button id="btn-send-signed" class="primary" type="submit">Firmar y enviar</button>
+                <button id="btn-send-unsigned" type="button">Enviar sin firma</button>
+                <button id="btn-send-bad-sig" type="button">Enviar firma invalida</button>
+                <button id="btn-send-bad-payload" type="button">Probar payload invalido</button>
+              </div>
+            </form>
+
+            <div class="result">
+              <div class="result-head">
+                <span id="wh-status" class="pill idle">Sin respuesta todavía</span>
+                <span id="wh-meta" class="meta"></span>
+              </div>
+              <pre id="wh-resp">Enviá un webhook para ver la respuesta de la API.</pre>
+              <details>
+                <summary>curl equivalente</summary>
+                <pre id="wh-curl"></pre>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>3 · Estado del servicio</h2>
+            <button id="ops-refresh" type="button">Re-chequear</button>
+          </div>
+          <div class="body">
+            <pre id="ops-out" class="ops-out">Consultando /health, /ready y /version…</pre>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>2 · Eventos recibidos · GET /api/events</h2>
+            <span class="count" id="count">—</span>
+          </div>
+          <div class="event-tools">
+            <label class="field">Filtrar por tipo
+              <input id="filter-type" placeholder="push, ping…" autocomplete="off" />
+            </label>
+            <label class="field narrow">Mostrar
+              <select id="filter-limit">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+            <button id="refresh" type="button">Actualizar</button>
+            <button id="clear-events" class="danger" type="button">Borrar eventos</button>
+          </div>
+          <div id="list-status" class="status-line"></div>
+          <ul class="events" id="list"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>4 · Detalle del evento · GET /api/events/:id</h2>
+          </div>
+          <div class="body">
+            <pre id="detail">Seleccioná un evento de la lista para ver su detalle.</pre>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>api-demo · Receptor de webhooks de ejemplo · listado en <a href="/docs" style="color: var(--accent);">/docs</a></footer>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const eventInput = $('wh-event');
+      const deliveryInput = $('wh-delivery');
+      const payloadInput = $('wh-payload');
+      const secretInput = $('wh-secret');
+      const whStatus = $('wh-status');
+      const whMeta = $('wh-meta');
+      const whResp = $('wh-resp');
+      const whCurl = $('wh-curl');
+      const filterType = $('filter-type');
+      const filterLimit = $('filter-limit');
+      const countEl = $('count');
+      const listEl = $('list');
+      const listStatus = $('list-status');
+      const detailEl = $('detail');
+      const opsOut = $('ops-out');
+
+      const state = { selectedId: null };
+
+      function setWhResult(kind, title, meta, body, curl) {
+        whStatus.textContent = title;
+        whStatus.className = 'pill ' + kind;
+        whMeta.textContent = meta || '';
+        whResp.textContent = body || '';
+        whCurl.textContent = curl || '';
+      }
+
+      async function hmacHex(rawBody, secret) {
+        if (!globalThis.crypto || !globalThis.crypto.subtle) {
+          throw new Error('Web Crypto no disponible: abrí este dashboard por localhost o HTTPS');
+        }
+        const enc = new TextEncoder();
+        const key = await crypto.subtle.importKey(
+          'raw',
+          enc.encode(secret),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const buf = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
+        return Array.from(new Uint8Array(buf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function currentRaw() {
+        const text = payloadInput.value.trim();
+        let payload = {};
+        if (text) {
+          try {
+            payload = JSON.parse(text);
+          } catch {
+            throw new Error('El payload no es JSON válido');
+          }
+        }
+        const body = { event: eventInput.value.trim(), payload };
+        const delivery = deliveryInput.value.trim();
+        if (delivery) body.delivery = delivery;
+        return JSON.stringify(body);
+      }
+
+      function shellQuote(value) {
+        return "'" + value.split("'").join("'\\''") + "'";
+      }
+
+      function curlFor(sig, raw) {
+        const lines = [
+          'curl -i -X POST ' + shellQuote(location.origin + '/api/webhooks'),
+          "  -H 'Content-Type: application/json'",
+        ];
+        if (sig) lines.push('  -H ' + shellQuote('X-Hub-Signature-256: ' + sig));
+        lines.push('  --data-raw ' + shellQuote(raw));
+        return lines.join(' \\\n');
+      }
+
+      async function send(mode) {
+        let raw;
+        let sig = null;
+        try {
+          if (mode === 'bad-payload') raw = JSON.stringify({ event: '', payload: {} });
+          else raw = currentRaw();
+
+          if (mode === 'signed' || mode === 'bad-payload') {
+            const secret = secretInput.value;
+            if (!secret) throw new Error('Escribí el WEBHOOK_SECRET para poder calcular la firma');
+            sig = 'sha256=' + (await hmacHex(raw, secret));
+          } else if (mode === 'bad-sig') {
+            sig = 'sha256=' + (await hmacHex(raw, 'secreto-invalido'));
+          }
+        } catch (err) {
+          setWhResult('warn', 'No se envió', err.message || String(err), '', '');
+          return;
+        }
+
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (sig) headers['X-Hub-Signature-256'] = sig;
+          const res = await fetch('/api/webhooks', { method: 'POST', headers, body: raw });
+          const text = await res.text();
+          let pretty = text;
+          try {
+            pretty = JSON.stringify(JSON.parse(text), null, 2);
+          } catch {}
+          const metaParts = ['x-request-id: ' + (res.headers.get('x-request-id') || '—')];
+          if (res.headers.get('retry-after')) metaParts.push('retry-after: ' + res.headers.get('retry-after'));
+          setWhResult(
+            res.ok ? 'ok' : 'err',
+            res.status + ' ' + res.statusText,
+            metaParts.join(' · '),
+            pretty,
+            curlFor(sig, raw)
+          );
+        } catch (err) {
+          setWhResult('err', 'Error de red', String(err.message || err), '', curlFor(sig, raw));
+        }
+        loadEvents();
+        checkOps();
       }
 
       function formatTime(iso) {
@@ -179,27 +436,28 @@
         if (events.length === 0) {
           const div = document.createElement('div');
           div.className = 'empty';
-          div.textContent = 'Todavía no hay eventos. Enviá un webhook firmado a POST /api/webhooks.';
+          div.textContent = 'No hay eventos guardados. Firmá y enviá un webhook desde la consola.';
           listEl.appendChild(div);
           return;
         }
         for (const ev of events) {
           const li = document.createElement('li');
-          if (ev.id === selectedId) li.classList.add('selected');
+          if (ev.id === state.selectedId) li.classList.add('selected');
+          li.dataset.id = ev.id;
 
           const badge = document.createElement('span');
           badge.className = 'badge';
           badge.textContent = ev.event;
 
-          const id = document.createElement('span');
-          id.className = 'meta';
-          id.textContent = ev.id.slice(0, 8);
+          const meta = document.createElement('span');
+          meta.className = 'evmeta';
+          meta.textContent = ev.id.slice(0, 8) + (ev.delivery ? ' · delivery ' + ev.delivery : '');
 
           const time = document.createElement('span');
-          time.className = 'meta';
+          time.className = 'evmeta';
           time.textContent = formatTime(ev.receivedAt);
 
-          li.append(badge, id, time);
+          li.append(badge, meta, time);
           li.addEventListener('click', () => showEvent(ev.id));
           listEl.appendChild(li);
         }
@@ -207,33 +465,84 @@
 
       async function loadEvents() {
         try {
-          const res = await fetch('/api/events?limit=100');
+          const params = new URLSearchParams();
+          const type = filterType.value.trim();
+          if (type) params.set('type', type);
+          params.set('limit', filterLimit.value);
+          const res = await fetch('/api/events?' + params.toString());
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          countEl.textContent = data.count + ' evento' + (data.count === 1 ? '' : 's');
+          countEl.textContent = data.count + (data.count === 1 ? ' evento' : ' eventos');
+          listStatus.textContent = '';
           renderList(data.events);
-          setStatus('');
         } catch (err) {
-          setStatus('No se pudo cargar la API: ' + err.message, true);
+          listStatus.className = 'status-line err-text';
+          listStatus.textContent = 'No se pudo cargar /api/events: ' + (err.message || err);
         }
       }
 
       async function showEvent(id) {
-        selectedId = id;
-        for (const li of listEl.querySelectorAll('li')) li.classList.remove('selected');
+        state.selectedId = id;
         try {
           const res = await fetch('/api/events/' + encodeURIComponent(id));
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           detailEl.textContent = JSON.stringify(data, null, 2);
-          await loadEvents();
         } catch (err) {
-          detailEl.textContent = 'Error al cargar el evento: ' + err.message;
+          detailEl.textContent = 'Error al cargar el evento: ' + (err.message || err);
+        }
+        loadEvents();
+      }
+
+      async function clearAll() {
+        try {
+          const res = await fetch('/api/events', { method: 'DELETE' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          state.selectedId = null;
+          detailEl.textContent = 'Se borraron ' + data.deleted + ' evento(s).';
+          await loadEvents();
+          checkOps();
+        } catch (err) {
+          listStatus.className = 'status-line err-text';
+          listStatus.textContent = 'No se pudo borrar: ' + (err.message || err);
         }
       }
 
-      document.getElementById('refresh').addEventListener('click', loadEvents);
+      async function checkOps() {
+        const endpoints = ['/health', '/ready', '/version'];
+        const results = await Promise.all(
+          endpoints.map(async (ep) => {
+            try {
+              const res = await fetch(ep);
+              let text = await res.text();
+              try {
+                text = JSON.stringify(JSON.parse(text));
+              } catch {}
+              return ep + ' → ' + res.status + ' ' + text;
+            } catch (err) {
+              return ep + ' → error ' + (err.message || err);
+            }
+          })
+        );
+        opsOut.textContent = results.join('\n');
+      }
+
+      $('webhook-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        send('signed');
+      });
+      $('btn-send-unsigned').addEventListener('click', () => send('unsigned'));
+      $('btn-send-bad-sig').addEventListener('click', () => send('bad-sig'));
+      $('btn-send-bad-payload').addEventListener('click', () => send('bad-payload'));
+      $('refresh').addEventListener('click', loadEvents);
+      $('clear-events').addEventListener('click', clearAll);
+      $('ops-refresh').addEventListener('click', checkOps);
+      filterType.addEventListener('change', loadEvents);
+      filterLimit.addEventListener('change', loadEvents);
+
       loadEvents();
+      checkOps();
       setInterval(loadEvents, 15000);
     </script>
   </body>

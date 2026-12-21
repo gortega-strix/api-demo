@@ -1,17 +1,10 @@
 import './helpers/env.ts';
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  addEvent,
-  clearEvents,
-  closeStore,
-  getEvent,
-  listEvents,
-  ping,
-} from '../src/store.ts';
+import test from 'node:test';
+import { addEvent, clearEvents, closeStore, getEvent, listEvents, ping } from '../src/store.ts';
 
 test('addEvent guarda con id, fecha y delivery null por defecto', (): void => {
   clearEvents();
@@ -95,14 +88,12 @@ test('persistencia: los eventos sobreviven al cierre y reapertura de la DB', ():
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'api-demo-db-'));
   const dbPath = path.join(dir, 'events.db');
   const previous = process.env.DATABASE_PATH;
-
   try {
     closeStore();
     process.env.DATABASE_PATH = dbPath;
     clearEvents();
     const { event } = addEvent({ event: 'push', payload: { ref: 'main' }, delivery: 'p-1' });
     closeStore();
-
     // Reabre desde el archivo en disco
     const after = listEvents();
     assert.equal(after.count, 1);

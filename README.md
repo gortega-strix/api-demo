@@ -21,23 +21,27 @@ npm run build && npm start
 
 Variables de entorno:
 
-| Variable | Default | Uso |
-|---|---|---|
-| `PORT` | `3000` | Puerto HTTP |
-| `WEBHOOK_SECRET` | — | Secreto HMAC obligatorio para `POST /api/webhooks` |
-| `DATABASE_PATH` | `data/events.db` | Archivo SQLite (`:memory:` en tests) |
-| `WEBHOOK_RATE_LIMIT` | `120` | Máximo de POST por minuto por IP (`0` desactiva) |
-| `LOG_LEVEL` | `info` | Nivel de pino (`silent` en tests) |
-| `GIT_SHA` / `BUILD_AT` | `dev` / — | Inyectados por la CI en la imagen |
+| Variable               | Default          | Uso                                                |
+| ---------------------- | ---------------- | -------------------------------------------------- |
+| `PORT`                 | `3000`           | Puerto HTTP                                        |
+| `WEBHOOK_SECRET`       | —                | Secreto HMAC obligatorio para `POST /api/webhooks` |
+| `DATABASE_PATH`        | `data/events.db` | Archivo SQLite (`:memory:` en tests)               |
+| `WEBHOOK_RATE_LIMIT`   | `120`            | Máximo de POST por minuto por IP (`0` desactiva)   |
+| `LOG_LEVEL`            | `info`           | Nivel de pino (`silent` en tests)                  |
+| `GIT_SHA` / `BUILD_AT` | `dev` / —        | Inyectados por la CI en la imagen                  |
 
 ## Endpoints
 
-- `GET /` — dashboard HTML de eventos (lista + detalle).
+- `GET /` — dashboard con consola de prueba end-to-end: firma HMAC en el navegador
+  (Web Crypto, el secreto no se envía), envía firmado / sin firma / firma inválida /
+  payload inválido, muestra status, `x-request-id` y un `curl` equivalente; lista
+  eventos con filtro y límite, detalle, borrado y chequeo de `/health`, `/ready`, `/version`.
 - `GET /docs` — Swagger UI; `GET /openapi.json` — contrato OpenAPI 3.
 - `POST /api/webhooks` — valida firma y payload, persiste y deduplica por `delivery`
   (idempotente: 202 con `duplicate: true` y mismo `id`). `401` firma inválida,
   `400` payload inválido, `429` rate limit con `Retry-After`.
 - `GET /api/events?type=&limit=` y `GET /api/events/:id` — consulta (máx. 100 eventos).
+- `DELETE /api/events` — borra todos los eventos y devuelve `{ deleted }`.
 - `GET /health`, `GET /ready` (verifica la base), `GET /version` (expone `GIT_SHA`).
 - `GET /metrics` — métricas Prometheus (`api_demo_http_requests_total`,
   `api_demo_webhooks_total`, histograma de duración, default metrics).

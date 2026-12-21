@@ -1,14 +1,14 @@
 import './helpers/env.ts';
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import test from 'node:test';
 import request from 'supertest';
 import { app } from '../src/app.ts';
-import { clearEvents, closeStore } from '../src/store.ts';
 import { resetRateLimits } from '../src/rateLimit.ts';
+import { clearEvents, closeStore } from '../src/store.ts';
 
 const SECRET = 'test-secret-123';
 process.env.WEBHOOK_SECRET = SECRET;
@@ -51,7 +51,6 @@ test('GET /ready devuelve 503 si la base no responde', async (): Promise<void> =
 test('x-request-id se respeta si viene y se genera si falta', async (): Promise<void> => {
   const echoed = await request(app).get('/health').set('x-request-id', 'req-123');
   assert.equal(echoed.headers['x-request-id'], 'req-123');
-
   const generated = await request(app).get('/health');
   assert.match(String(generated.headers['x-request-id']), /^[0-9a-f-]{36}$/);
 });
@@ -71,6 +70,27 @@ test('GET / sirve el dashboard HTML', async (): Promise<void> => {
   assert.match(res.text, /api-demo/);
 });
 
+test('GET / incluye la consola de prueba de webhooks', async (): Promise<void> => {
+  const res = await request(app).get('/');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="webhook-form"/);
+  assert.match(res.text, /Firmar y enviar/);
+  assert.match(res.text, /crypto\.subtle/);
+  assert.match(res.text, /Enviar sin firma/);
+  assert.match(res.text, /Enviar firma invalida/);
+});
+
+test('DELETE /api/events borra todo y devuelve la cantidad', async (): Promise<void> => {
+  clearEvents();
+  const body = { event: 'push', payload: {} };
+  await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
+  const del = await request(app).delete('/api/events');
+  assert.equal(del.status, 200);
+  assert.equal(del.body.deleted, 1);
+  const list = await request(app).get('/api/events');
+  assert.equal(list.body.count, 0);
+});
+
 test('GET /docs/ sirve Swagger UI', async (): Promise<void> => {
   const res = await request(app).get('/docs/');
   assert.equal(res.status, 200);
@@ -83,6 +103,7 @@ test('GET /openapi.json describe endpoints y seguridad', async (): Promise<void>
   assert.equal(res.body.openapi, '3.0.3');
   assert.ok(res.body.paths['/api/webhooks'].post);
   assert.ok(res.body.paths['/docs'].get);
+  assert.ok(res.body.paths['/api/events'].delete);
   assert.ok(res.body.components.securitySchemes.HubSignature256);
 });
 
@@ -98,7 +119,6 @@ test('POST sin firma devuelve 401 y no guarda', async (): Promise<void> => {
   const body = { event: 'push', payload: { ref: 'main' } };
   const res = await request(app).post('/api/webhooks').send(body);
   assert.equal(res.status, 401);
-
   const list = await request(app).get('/api/events');
   assert.equal(list.body.count, 0);
 });
@@ -117,14 +137,10 @@ test('POST sin WEBHOOK_SECRET devuelve 500', async (): Promise<void> => {
 test('POST con firma válida devuelve 202 y lista el evento', async (): Promise<void> => {
   clearEvents();
   const body = { event: 'push', payload: { ref: 'refs/heads/main' } };
-  const res = await request(app)
-    .post('/api/webhooks')
-    .set('X-Hub-Signature-256', sign(body))
-    .send(body);
+  const res = await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
   assert.equal(res.status, 202);
   assert.ok(res.body.id);
   assert.equal(res.body.duplicate, false);
-
   const list = await request(app).get('/api/events');
   assert.equal(list.body.count, 1);
   assert.equal(list.body.events[0].event, 'push');
@@ -133,19 +149,12 @@ test('POST con firma válida devuelve 202 y lista el evento', async (): Promise<
 test('POST con delivery repetido es idempotente (202, mismo id, duplicate true)', async (): Promise<void> => {
   clearEvents();
   const body = { event: 'ping', payload: {}, delivery: 'idem-1' };
-  const first = await request(app)
-    .post('/api/webhooks')
-    .set('X-Hub-Signature-256', sign(body))
-    .send(body);
-  const second = await request(app)
-    .post('/api/webhooks')
-    .set('X-Hub-Signature-256', sign(body))
-    .send(body);
+  const first = await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
+  const second = await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
   assert.equal(first.status, 202);
   assert.equal(second.status, 202);
   assert.equal(second.body.id, first.body.id);
   assert.equal(second.body.duplicate, true);
-
   const list = await request(app).get('/api/events');
   assert.equal(list.body.count, 1);
 });
@@ -153,12 +162,8 @@ test('POST con delivery repetido es idempotente (202, mismo id, duplicate true)'
 test('POST conserva delivery y el detalle lo expone', async (): Promise<void> => {
   clearEvents();
   const body = { event: 'ping', payload: {}, delivery: 'd-42' };
-  const created = await request(app)
-    .post('/api/webhooks')
-    .set('X-Hub-Signature-256', sign(body))
-    .send(body);
+  const created = await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
   assert.equal(created.status, 202);
-
   const detail = await request(app).get(`/api/events/${created.body.id}`);
   assert.equal(detail.status, 200);
   assert.equal(detail.body.delivery, 'd-42');
@@ -182,10 +187,7 @@ test('GET /api/events filtra por tipo y limita', async (): Promise<void> => {
 
 test('POST inválido devuelve 400', async (): Promise<void> => {
   const body = { event: '', payload: {} };
-  const res = await request(app)
-    .post('/api/webhooks')
-    .set('X-Hub-Signature-256', sign(body))
-    .send(body);
+  const res = await request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
   assert.equal(res.status, 400);
 });
 
@@ -195,8 +197,7 @@ test('rate limit: el exceso de POST devuelve 429 con Retry-After', async (): Pro
   resetRateLimits();
   try {
     const body = { event: 'push', payload: {} };
-    const send = () =>
-      request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
+    const send = () => request(app).post('/api/webhooks').set('X-Hub-Signature-256', sign(body)).send(body);
     const first = await send();
     const second = await send();
     const third = await send();
