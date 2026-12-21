@@ -14,11 +14,12 @@ ENV NODE_ENV=production
 WORKDIR /app
 ARG GIT_SHA=dev
 ARG BUILD_AT=unknown
-ENV GIT_SHA=${GIT_SHA} BUILD_AT=${BUILD_AT} PORT=3000
+ENV GIT_SHA=${GIT_SHA} BUILD_AT=${BUILD_AT} PORT=3000 DATABASE_PATH=/app/data/events.db
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
-RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
+COPY public ./public
+RUN mkdir -p /app/data && addgroup -S app && adduser -S app -G app && chown -R app:app /app
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \

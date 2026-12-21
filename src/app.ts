@@ -1,10 +1,16 @@
 import express, { type Application, type Request, type Response } from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
 import { verifySignature } from './verify.ts';
 import { addEvent, getEvent, listEvents, ping } from './store.ts';
 import { webhookRateLimiter } from './rateLimit.ts';
 import { httpLogger, logger } from './logger.ts';
 import { metricsMiddleware, metricsText, registry, webhookResults } from './metrics.ts';
+import { openApiDocument } from './openapi.ts';
+
+const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
 /** Request con el body crudo capturado para verificar el HMAC. */
 interface RawBodyRequest extends Request {
@@ -35,12 +41,10 @@ app.use(
 );
 
 app.get('/', (_req: Request, res: Response): void => {
-  res.json({
-    name: 'api-demo webhook receiver',
-    docs: '/openapi.json',
-    health: '/health',
-  });
+  res.sendFile(path.join(publicDir, 'index.html'));
 });
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.get('/health', (_req: Request, res: Response): void => {
   res.json({ status: 'ok', uptime: process.uptime() });
@@ -110,16 +114,5 @@ app.get('/api/events/:id', (req: Request, res: Response): void => {
 });
 
 app.get('/openapi.json', (_req: Request, res: Response): void => {
-  res.json({
-    openapi: '3.0.0',
-    info: { title: 'api-demo webhooks', version: '1.0.0' },
-    paths: {
-      '/health': { get: { summary: 'Salud', responses: { 200: { description: 'ok' } } } },
-      '/version': { get: { summary: 'Versión y SHA', responses: { 200: { description: 'ok' } } } },
-      '/api/webhooks': {
-        post: { summary: 'Recibe webhook con HMAC', responses: { 202: { description: 'aceptado' } } },
-      },
-      '/api/events': { get: { summary: 'Lista eventos', responses: { 200: { description: 'ok' } } } },
-    },
-  });
+  res.json(openApiDocument);
 });

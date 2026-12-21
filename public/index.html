@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>api-demo · Webhook receiver</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --ink: #16181d;
+        --muted: #5c6570;
+        --line: #dfe3e8;
+        --accent: #1f6feb;
+        --accent-soft: #e8f0fe;
+        --ok: #1a7f37;
+        --warn: #b45309;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --panel: #171a21;
+          --ink: #e6e9ef;
+          --muted: #9aa4b2;
+          --line: #2a303b;
+          --accent: #58a6ff;
+          --accent-soft: #1b2738;
+          --ok: #3fb950;
+          --warn: #d29922;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+      }
+      h1 { font-size: 17px; margin: 0; font-weight: 650; }
+      h1 small { color: var(--muted); font-weight: 400; margin-left: 8px; }
+      nav a {
+        color: var(--accent);
+        text-decoration: none;
+        margin-left: 14px;
+        font-weight: 500;
+      }
+      nav a:hover { text-decoration: underline; }
+      main {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.2fr);
+        gap: 16px;
+        padding: 20px 24px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .panel-head h2 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+      .count { font-size: 12px; color: var(--muted); }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--accent); color: var(--accent); }
+      ul.events { list-style: none; margin: 0; padding: 0; max-height: 68vh; overflow-y: auto; }
+      ul.events li {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 10px;
+        align-items: center;
+      }
+      ul.events li:last-child { border-bottom: 0; }
+      ul.events li:hover, ul.events li.selected { background: var(--accent-soft); }
+      .badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+      .empty { padding: 24px 14px; color: var(--muted); text-align: center; }
+      pre {
+        margin: 0;
+        padding: 14px;
+        overflow: auto;
+        max-height: 68vh;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .status { color: var(--muted); font-size: 12px; padding: 8px 0 0; }
+      .err { color: var(--warn); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>api-demo <small>Webhook receiver · HMAC-SHA256</small></h1>
+      <nav>
+        <a href="/docs">Swagger UI</a>
+        <a href="/openapi.json">OpenAPI</a>
+        <a href="/health">Health</a>
+        <a href="/metrics">Metrics</a>
+      </nav>
+    </header>
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Eventos recibidos</h2>
+          <span class="count" id="count">—</span>
+          <button id="refresh" type="button">Actualizar</button>
+        </div>
+        <div id="status" class="status" hidden></div>
+        <ul class="events" id="list"></ul>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Detalle del evento</h2>
+        </div>
+        <pre id="detail">Seleccioná un evento de la lista.</pre>
+      </section>
+    </main>
+    <script>
+      const listEl = document.getElementById('list');
+      const countEl = document.getElementById('count');
+      const detailEl = document.getElementById('detail');
+      const statusEl = document.getElementById('status');
+      let selectedId = null;
+
+      function setStatus(text, isError) {
+        statusEl.hidden = !text;
+        statusEl.textContent = text || '';
+        statusEl.className = isError ? 'status err' : 'status';
+      }
+
+      function formatTime(iso) {
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+      }
+
+      function renderList(events) {
+        listEl.textContent = '';
+        if (events.length === 0) {
+          const div = document.createElement('div');
+          div.className = 'empty';
+          div.textContent = 'Todavía no hay eventos. Enviá un webhook firmado a POST /api/webhooks.';
+          listEl.appendChild(div);
+          return;
+        }
+        for (const ev of events) {
+          const li = document.createElement('li');
+          if (ev.id === selectedId) li.classList.add('selected');
+
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = ev.event;
+
+          const id = document.createElement('span');
+          id.className = 'meta';
+          id.textContent = ev.id.slice(0, 8);
+
+          const time = document.createElement('span');
+          time.className = 'meta';
+          time.textContent = formatTime(ev.receivedAt);
+
+          li.append(badge, id, time);
+          li.addEventListener('click', () => showEvent(ev.id));
+          listEl.appendChild(li);
+        }
+      }
+
+      async function loadEvents() {
+        try {
+          const res = await fetch('/api/events?limit=100');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          countEl.textContent = data.count + ' evento' + (data.count === 1 ? '' : 's');
+          renderList(data.events);
+          setStatus('');
+        } catch (err) {
+          setStatus('No se pudo cargar la API: ' + err.message, true);
+        }
+      }
+
+      async function showEvent(id) {
+        selectedId = id;
+        for (const li of listEl.querySelectorAll('li')) li.classList.remove('selected');
+        try {
+          const res = await fetch('/api/events/' + encodeURIComponent(id));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          detailEl.textContent = JSON.stringify(data, null, 2);
+          await loadEvents();
+        } catch (err) {
+          detailEl.textContent = 'Error al cargar el evento: ' + err.message;
+        }
+      }
+
+      document.getElementById('refresh').addEventListener('click', loadEvents);
+      loadEvents();
+      setInterval(loadEvents, 15000);
+    </script>
+  </body>
+</html>
