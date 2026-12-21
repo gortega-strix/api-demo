@@ -9,7 +9,7 @@ RUN npm run build \
  && npm prune --omit=dev
 
 # Fase de ejecución productiva: solo dependencias prod, sin toolchain TS
-FROM node:14-alpine AS runner
+FROM node:24-alpine AS runner
 ENV NODE_ENV=production
 WORKDIR /app
 ARG GIT_SHA=dev
