@@ -2,9 +2,12 @@ import './helpers/env.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
 import { app } from '../src/app.ts';
-import { clearEvents } from '../src/store.ts';
+import { clearEvents, closeStore } from '../src/store.ts';
 import { resetRateLimits } from '../src/rateLimit.ts';
 
 const SECRET = 'test-secret-123';
@@ -22,10 +25,65 @@ test('GET /health responde ok', async (): Promise<void> => {
   assert.equal(res.body.status, 'ok');
 });
 
-test('GET /ready responde ready', async (): Promise<void> => {
+test('GET /ready responde ready y verifica la base', async (): Promise<void> => {
   const res = await request(app).get('/ready');
   assert.equal(res.status, 200);
   assert.equal(res.body.ready, true);
+  assert.equal(res.body.checks.database, 'ok');
+});
+
+test('GET /ready devuelve 503 si la base no responde', async (): Promise<void> => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'api-demo-bad-'));
+  const saved = process.env.DATABASE_PATH;
+  closeStore();
+  process.env.DATABASE_PATH = dir; // un directorio no se puede abrir como DB
+  try {
+    const res = await request(app).get('/ready');
+    assert.equal(res.status, 503);
+    assert.equal(res.body.ready, false);
+  } finally {
+    closeStore();
+    process.env.DATABASE_PATH = saved;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('x-request-id se respeta si viene y se genera si falta', async (): Promise<void> => {
+  const echoed = await request(app).get('/health').set('x-request-id', 'req-123');
+  assert.equal(echoed.headers['x-request-id'], 'req-123');
+
+  const generated = await request(app).get('/health');
+  assert.match(String(generated.headers['x-request-id']), /^[0-9a-f-]{36}$/);
+});
+
+test('GET /metrics expone formato Prometheus', async (): Promise<void> => {
+  const res = await request(app).get('/metrics');
+  assert.equal(res.status, 200);
+  assert.match(String(res.headers['content-type']), /text\/plain/);
+  assert.match(res.text, /api_demo_http_requests_total/);
+  assert.match(res.text, /api_demo_webhooks_total/);
+});
+
+test('GET / sirve el dashboard HTML', async (): Promise<void> => {
+  const res = await request(app).get('/');
+  assert.equal(res.status, 200);
+  assert.match(String(res.headers['content-type']), /text\/html/);
+  assert.match(res.text, /api-demo/);
+});
+
+test('GET /docs/ sirve Swagger UI', async (): Promise<void> => {
+  const res = await request(app).get('/docs/');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /swagger-ui/i);
+});
+
+test('GET /openapi.json describe endpoints y seguridad', async (): Promise<void> => {
+  const res = await request(app).get('/openapi.json');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.openapi, '3.0.3');
+  assert.ok(res.body.paths['/api/webhooks'].post);
+  assert.ok(res.body.paths['/docs'].get);
+  assert.ok(res.body.components.securitySchemes.HubSignature256);
 });
 
 test('GET /openapi.json expone el contrato', async (): Promise<void> => {

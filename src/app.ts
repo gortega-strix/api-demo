@@ -1,8 +1,10 @@
 import express, { type Application, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { verifySignature } from './verify.ts';
-import { addEvent, getEvent, listEvents } from './store.ts';
+import { addEvent, getEvent, listEvents, ping } from './store.ts';
 import { webhookRateLimiter } from './rateLimit.ts';
+import { httpLogger, logger } from './logger.ts';
+import { metricsMiddleware, metricsText, registry, webhookResults } from './metrics.ts';
 
 /** Request con el body crudo capturado para verificar el HMAC. */
 interface RawBodyRequest extends Request {
@@ -17,6 +19,10 @@ const webhookSchema = z.object({
 });
 
 export const app: Application = express();
+
+// Logs estructurados con request id + métricas Prometheus.
+app.use(httpLogger);
+app.use(metricsMiddleware);
 
 // Guardamos el body crudo para verificar el HMAC sin re-serializar.
 app.use(
@@ -41,7 +47,18 @@ app.get('/health', (_req: Request, res: Response): void => {
 });
 
 app.get('/ready', (_req: Request, res: Response): void => {
-  res.json({ ready: true });
+  try {
+    ping();
+    res.json({ ready: true, checks: { database: 'ok' } });
+  } catch (err) {
+    logger.error({ err }, 'database check failed');
+    res.status(503).json({ ready: false, checks: { database: 'fail' } });
+  }
+});
+
+app.get('/metrics', async (_req: Request, res: Response): Promise<void> => {
+  res.setHeader('Content-Type', registry.contentType);
+  res.send(await metricsText());
 });
 
 app.get('/version', (_req: Request, res: Response): void => {
@@ -55,21 +72,25 @@ app.get('/version', (_req: Request, res: Response): void => {
 app.post('/api/webhooks', webhookRateLimiter, (req: Request, res: Response): void => {
   const secret = process.env.WEBHOOK_SECRET;
   if (!secret) {
+    webhookResults.inc({ result: 'not_configured' });
     res.status(500).json({ error: 'WEBHOOK_SECRET no configurado' });
     return;
   }
   const signature = req.get('X-Hub-Signature-256') ?? '';
   const rawBody = (req as RawBodyRequest).rawBody;
   if (!verifySignature(rawBody, signature, secret)) {
+    webhookResults.inc({ result: 'invalid_signature' });
     res.status(401).json({ error: 'firma inválida' });
     return;
   }
   const parsed = webhookSchema.safeParse(req.body);
   if (!parsed.success) {
+    webhookResults.inc({ result: 'invalid_payload' });
     res.status(400).json({ error: 'payload inválido', issues: parsed.error.issues });
     return;
   }
   const item = addEvent(parsed.data);
+  webhookResults.inc({ result: item.duplicate ? 'duplicate' : 'accepted' });
   res.status(202).json({ id: item.event.id, duplicate: item.duplicate });
 });
 
