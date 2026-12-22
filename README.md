@@ -86,7 +86,21 @@ curl -X POST localhost:3000/api/webhooks \
   -d '{"event":"push","payload":{"ref":"main"},"delivery":"demo-1"}'
 ```
 
-## Bonus
+## Bonus (deploy simulado como producción)
 
 El job `despliegue-simulado` usa `environment: produccion` con required reviewers:
 la aprobación manual pausa el job antes de imprimir `"Iniciando despliegue hacia Producción"`.
+Solo corre en `main` (no en PRs) y despliega la imagen **por digest inmutable**
+(`ghcr.io/gortega-strix/api-demo@sha256:...`) que expone la plantilla central como
+`image-digest`.
+
+Configuración única en GitHub:
+
+1. `Settings > Environments > produccion`: agregar **Required reviewers** (vos).
+2. En el mismo environment: **Environment secret** `WEBHOOK_SECRET` con un valor
+   fuerte (ej. `openssl rand -hex 32`). No va como variable normal ni se commitea.
+
+Tras aprobar el deploy, el job levanta la imagen con ese secret, valida `/health`,
+`/ready`, `/version` (SHA del commit), `/metrics`, `/docs`, firma un webhook real
+con `WEBHOOK_SECRET` (202 + evento listado) y rechaza una firma inválida (401).
+Para probar a mano con el dashboard usá el mismo valor del Environment secret.
