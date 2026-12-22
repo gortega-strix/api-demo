@@ -19,6 +19,54 @@ npm run dev         # node --watch src/index.ts
 npm run build && npm start
 ```
 
+## Probar la demo (paso a paso)
+
+La demo usa un secreto de ejemplo público, `demo123`, para que quien evalúe pueda probar sin adivinar valores. El valor tipeado en el dashboard (o en el comando) tiene que ser **idéntico** al `WEBHOOK_SECRET` con el que corre el servidor; si no coincide, el server responde `401 {"error":"firma inválida"}`.
+
+1. Creá `.env` en `api-demo/` (está en `.gitignore`):
+
+   ```bash
+   WEBHOOK_SECRET=demo123
+   PORT=3000
+   ```
+
+2. Arrancá y abrí el dashboard:
+
+   ```bash
+   npm run dev
+   # http://localhost:3000
+   ```
+
+3. En la consola de prueba escribí `demo123` en **WEBHOOK_SECRET** y probá:
+   - **Firmar y enviar** → `202 Accepted` con `x-request-id` y el evento en la lista.
+   - Reenviar con el mismo `delivery` → `duplicate: true` (idempotente).
+   - **Enviar firma invalida** o **Enviar sin firma** → `401`.
+   - **Probar payload invalido** → `400`.
+   - **Borrar eventos** limpia el estado; el panel de estado consulta `/health`, `/ready` y `/version`.
+
+4. Alternativa por terminal (Git Bash / Linux / macOS), con el mismo secreto:
+
+   ```bash
+   BODY='{"event":"push","payload":{"ref":"refs/heads/main"},"delivery":"demo-1"}'
+   SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "demo123" -hex | sed 's/^.* //')"
+   curl -i -X POST http://localhost:3000/api/webhooks \
+     -H 'Content-Type: application/json' \
+     -H "X-Hub-Signature-256: $SIG" \
+     --data-raw "$BODY"
+   ```
+
+   El body tiene que ser byte a byte el mismo que firmás (`--data-raw "$BODY"`).
+
+5. Con Docker local:
+
+   ```bash
+   docker run --rm -p 3000:3000 -e WEBHOOK_SECRET=demo123 ghcr.io/gortega-strix/api-demo:latest
+   ```
+
+   Mismos pasos que arriba, también con `demo123`.
+
+> El Environment secret `WEBHOOK_SECRET` de GitHub Actions (job `despliegue-simulado`) es aparte: cargá ahí un valor propio y seguro; el deploy firma y valida con ese valor automáticamente. El `demo123` es solo para la prueba manual local/demo.
+
 ## Frontend
 
 - `public/index.html` — marcado semántico sin `<style>` ni `<script>` inline.
@@ -46,7 +94,7 @@ LOG_LEVEL=info
 | Variable               | Default          | Uso                                                |
 | ---------------------- | ---------------- | -------------------------------------------------- |
 | `PORT`                 | `3000`           | Puerto HTTP                                        |
-| `WEBHOOK_SECRET`       | —                | Secreto HMAC obligatorio para `POST /api/webhooks` |
+| `WEBHOOK_SECRET`       | —                | Secreto HMAC obligatorio para `POST /api/webhooks` (demo local: `demo123`) |
 | `DATABASE_PATH`        | `data/events.db` | Archivo SQLite (`:memory:` en tests)               |
 | `WEBHOOK_RATE_LIMIT`   | `120`            | Máximo de POST por minuto por IP (`0` desactiva)   |
 | `LOG_LEVEL`            | `info`           | Nivel de pino (`silent` en tests)                  |
@@ -69,22 +117,6 @@ LOG_LEVEL=info
   `api_demo_webhooks_total`, histograma de duración, default metrics).
 - Todas las respuestas incluyen `x-request-id`; los logs son JSON estructurados
   (pino) con redacción de `authorization`, `x-hub-signature-256` y cookies.
-
-## Probar firma
-
-```bash
-export WEBHOOK_SECRET=demo123
-node -e "
-const c=require('node:crypto');
-const b=JSON.stringify({event:'push',payload:{ref:'main'},delivery:'demo-1'});
-console.log('sha256='+c.createHmac('sha256',process.env.WEBHOOK_SECRET).update(b).digest('hex'));
-console.log(b);
-"
-curl -X POST localhost:3000/api/webhooks \
-  -H 'Content-Type: application/json' \
-  -H 'X-Hub-Signature-256: sha256=...' \
-  -d '{"event":"push","payload":{"ref":"main"},"delivery":"demo-1"}'
-```
 
 ## Bonus (deploy simulado como producción)
 
