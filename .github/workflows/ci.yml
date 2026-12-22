@@ -42,7 +42,14 @@ jobs:
       IMAGE_DIGEST: ${{ needs.ci.outputs['image-digest'] }}
       IMAGE_REF: ghcr.io/${{ github.repository_owner }}/api-demo@${{ needs.ci.outputs['image-digest'] }}
     steps:
-      - name: Verificar secret y digest de producción
+      - name: Login a GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Desplegar imagen por digest y validar circuito
         env:
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: |
@@ -56,22 +63,7 @@ jobs:
             exit 1
           fi
           echo "Imagen a desplegar: $IMAGE_REF"
-
-      - name: Iniciando despliegue hacia Producción
-        run: echo "Iniciando despliegue hacia Producción"
-
-      - name: Login a GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Desplegar imagen por digest y validar circuito
-        env:
-          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
-        run: |
-          set -euo pipefail
+          echo "Iniciando despliegue hacia Producción"
           docker rm -f api-demo-prod >/dev/null 2>&1 || true
           trap 'docker rm -f api-demo-prod >/dev/null 2>&1 || true' EXIT
           docker pull "$IMAGE_REF"
