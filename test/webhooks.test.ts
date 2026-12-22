@@ -1,4 +1,3 @@
-import './helpers/env.ts';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -9,6 +8,7 @@ import request from 'supertest';
 import { app } from '../src/app.ts';
 import { resetRateLimits } from '../src/rateLimit.ts';
 import { clearEvents, closeStore } from '../src/store.ts';
+import './helpers/env.ts';
 
 const SECRET = 'test-secret-123';
 process.env.WEBHOOK_SECRET = SECRET;
@@ -63,11 +63,41 @@ test('GET /metrics expone formato Prometheus', async (): Promise<void> => {
   assert.match(res.text, /api_demo_webhooks_total/);
 });
 
-test('GET / sirve el dashboard HTML', async (): Promise<void> => {
+test('GET / sirve el dashboard HTML sin estilos ni scripts inline y con CSP', async (): Promise<void> => {
   const res = await request(app).get('/');
   assert.equal(res.status, 200);
   assert.match(String(res.headers['content-type']), /text\/html/);
   assert.match(res.text, /api-demo/);
+  assert.match(res.text, /<script type="module" src="\/js\/main\.js"><\/script>/);
+  assert.match(res.text, /href="\/styles\/tokens\.css"/);
+  assert.match(res.text, /href="\/styles\/app\.css"/);
+  assert.ok(!/<style[\s>]/i.test(res.text), 'no debe tener <style> inline');
+  assert.ok(!/<script(?![^>]*\bsrc=)/i.test(res.text), 'no debe tener <script> inline');
+  assert.match(String(res.headers['content-security-policy']), /default-src 'self'/);
+  assert.match(String(res.headers['content-security-policy']), /script-src 'self'/);
+});
+
+test('GET estáticos sirve CSS y módulos JS con su content-type', async (): Promise<void> => {
+  const css = await request(app).get('/styles/app.css');
+  assert.equal(css.status, 200);
+  assert.match(String(css.headers['content-type']), /text\/css/);
+
+  const tokens = await request(app).get('/styles/tokens.css');
+  assert.equal(tokens.status, 200);
+  assert.match(tokens.text, /--accent/);
+
+  for (const file of ['/js/main.js', '/js/crypto.js', '/js/api.js', '/js/console-panel.js', '/js/events-panel.js', '/js/ops-panel.js', '/js/curl.js']) {
+    const js = await request(app).get(file);
+    assert.equal(js.status, 200, file);
+    assert.match(String(js.headers['content-type']), /javascript/, file);
+  }
+});
+
+test('headers de seguridad básicos en las respuestas', async (): Promise<void> => {
+  const res = await request(app).get('/health');
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
+  assert.equal(res.headers['referrer-policy'], 'no-referrer');
+  assert.equal(res.headers['x-powered-by'], undefined);
 });
 
 test('GET / incluye la consola de prueba de webhooks', async (): Promise<void> => {
@@ -75,7 +105,6 @@ test('GET / incluye la consola de prueba de webhooks', async (): Promise<void> =
   assert.equal(res.status, 200);
   assert.match(res.text, /id="webhook-form"/);
   assert.match(res.text, /Firmar y enviar/);
-  assert.match(res.text, /crypto\.subtle/);
   assert.match(res.text, /Enviar sin firma/);
   assert.match(res.text, /Enviar firma invalida/);
 });

@@ -19,6 +19,17 @@ npm run dev         # node --watch src/index.ts
 npm run build && npm start
 ```
 
+## Frontend
+
+- `public/index.html` — marcado semántico sin `<style>` ni `<script>` inline.
+- `public/styles/tokens.css` — design tokens (colores light/dark, espacios, radios, tipografía).
+- `public/styles/app.css` — layout y componentes.
+- `public/js/` — módulos ES: `main.js` (bootstrap), `api.js` (cliente HTTP),
+  `crypto.js` (firma HMAC con Web Crypto), `curl.js` (comando equivalente),
+  `console-panel.js`, `events-panel.js` y `ops-panel.js`.
+- Express sirve `/styles` y `/js` con `express.static`; `GET /` lleva CSP estricta
+  (`default-src 'self'`) y headers `nosniff` / `Referrer-Policy: no-referrer`.
+
 Variables de entorno (sin dotenv: Node lee `.env` nativo con `--env-file-if-exists` en `dev` y `start`; crealo en la raíz y está en `.gitignore`):
 
 ```bash

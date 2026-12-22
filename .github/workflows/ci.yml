@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Cancela runs redundantes en la misma rama ante pushes rápidos
+# Cancela runs redundantes en la misma rama
 concurrency:
   group: ci-api-demo-${{ github.ref }}
   cancel-in-progress: true
@@ -18,7 +18,7 @@ permissions:
   id-token: write
 
 jobs:
-  # Sin pasos de build: toda la orquestación vive en ci-central
+  # Sin pasos de build: toda la orquestación vive en el repo ci-central
   ci:
     uses: gortega-strix/ci-central/.github/workflows/ci-template.yml@main
     with:

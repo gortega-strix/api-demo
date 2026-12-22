@@ -8,8 +8,8 @@
     "dev": "node --env-file-if-exists=.env --watch src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "test": "node --test test/*.test.ts",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 test/*.test.ts",
+    "test": "node --import ./test/helpers/env.ts --test test/*.test.ts",
+    "coverage": "node --import ./test/helpers/env.ts --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

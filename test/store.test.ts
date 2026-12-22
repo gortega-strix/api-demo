@@ -1,10 +1,10 @@
-import './helpers/env.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { addEvent, clearEvents, closeStore, getEvent, listEvents, ping } from '../src/store.ts';
+import './helpers/env.ts';
 
 test('addEvent guarda con id, fecha y delivery null por defecto', (): void => {
   clearEvents();

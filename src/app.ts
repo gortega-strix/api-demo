@@ -1,4 +1,4 @@
-import express, { type Application, type Request, type Response } from 'express';
+import express, { type Application, type NextFunction, type Request, type Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import swaggerUi from 'swagger-ui-express';
@@ -11,6 +11,8 @@ import { addEvent, clearEvents, getEvent, listEvents, ping } from './store.ts';
 import { verifySignature } from './verify.ts';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
+const DASHBOARD_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'";
 
 /** Request con el body crudo capturado para verificar el HMAC. */
 interface RawBodyRequest extends Request {
@@ -24,10 +26,19 @@ const webhookSchema = z.object({
 });
 
 export const app: Application = express();
+app.disable('x-powered-by');
 
 // Logs estructurados con request id + métricas.
 app.use(httpLogger);
 app.use(metricsMiddleware);
+
+// Headers de seguridad básicos + estáticos del front (/styles, /js).
+app.use((_req: Request, res: Response, next: NextFunction): void => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+app.use(express.static(publicDir, { index: false, etag: true, maxAge: '5m' }));
 
 // Guardamos el body crudo para verificar el HMAC sin re-serializar.
 app.use(
@@ -40,6 +51,7 @@ app.use(
 );
 
 app.get('/', (_req: Request, res: Response): void => {
+  res.setHeader('Content-Security-Policy', DASHBOARD_CSP);
   res.sendFile(path.join(publicDir, 'index.html'));
 });
 
