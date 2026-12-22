@@ -1,6 +1,7 @@
 import { sendWebhook } from './api.js';
 import { signWebhook } from './crypto.js';
 import { buildCurl } from './curl.js';
+import { payloadTemplate } from './event-presets.js';
 
 export function initConsolePanel({ onSent } = {}) {
   const el = (id) => document.getElementById(id);
@@ -14,6 +15,13 @@ export function initConsolePanel({ onSent } = {}) {
   const respEl = el('wh-resp');
   const curlEl = el('wh-curl');
   const buttons = Array.from(form.querySelectorAll('button'));
+
+  // Valores predefinidos por tipo: al elegir un evento se carga su payload de ejemplo.
+  function applyPreset() {
+    payloadInput.value = payloadTemplate(eventInput.value);
+  }
+  eventInput.addEventListener('change', applyPreset);
+  applyPreset();
 
   function render(kind, title, meta, body, curl) {
     statusEl.textContent = title;

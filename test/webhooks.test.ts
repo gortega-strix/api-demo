@@ -139,6 +139,19 @@ test('GET / incluye la consola de prueba de webhooks', async (): Promise<void> =
   assert.match(res.text, /Enviar firma invalida/);
 });
 
+test('GET / usa selects con tipos predefinidos para evento y filtro', async (): Promise<void> => {
+  const res = await request(app).get('/');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<select id="wh-event"/);
+  assert.match(res.text, /<select id="filter-type"/);
+  assert.match(res.text, />Todos los tipos</);
+  for (const type of ['push', 'pull_request', 'ping', 'release', 'issues']) {
+    assert.match(res.text, new RegExp(`<option value="${type}"`), type);
+  }
+  const eventSelect = res.text.slice(res.text.indexOf('<select id="wh-event"'), res.text.indexOf('</select>', res.text.indexOf('<select id="wh-event"')));
+  assert.match(eventSelect, /<option value="push" selected>/);
+});
+
 test('DELETE /api/events borra todo y devuelve la cantidad', async (): Promise<void> => {
   clearEvents();
   const body = { event: 'push', payload: {} };

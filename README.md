@@ -38,11 +38,12 @@ La demo usa un secreto de ejemplo público, `demo123`, para que quien evalúe pu
    ```
 
 3. En la consola de prueba escribí `demo123` en **WEBHOOK_SECRET** y probá:
+   - Elegí el tipo en el select **Evento** (`push`, `pull_request`, `ping`, `release`, `issues`): se carga un payload de ejemplo editable para ese tipo. El `delivery` es opcional (repetilo para probar idempotencia).
    - **Firmar y enviar** → `202 Accepted` con `x-request-id` y el evento en la lista.
    - Reenviar con el mismo `delivery` → `duplicate: true` (idempotente).
    - **Enviar firma invalida** o **Enviar sin firma** → `401`.
    - **Probar payload invalido** → `400`.
-   - **Borrar eventos** limpia el estado; el panel de estado consulta `/health`, `/ready` y `/version`.
+   - El filtro **Filtrar por tipo** es un select (`Todos los tipos` o uno de los eventos) y **Borrar eventos** limpia el estado; el panel de estado consulta `/health`, `/ready` y `/version`.
 
 4. Alternativa por terminal (Git Bash / Linux / macOS), con el mismo secreto:
 
@@ -65,7 +66,7 @@ La demo usa un secreto de ejemplo público, `demo123`, para que quien evalúe pu
 
    Mismos pasos que arriba, también con `demo123`.
 
-> El Environment secret `WEBHOOK_SECRET` de GitHub Actions (job `despliegue-simulado`) es aparte: cargá ahí un valor propio y seguro; el deploy firma y valida con ese valor automáticamente. El `demo123` es solo para la prueba manual local/demo.
+> El Environment secret `WEBHOOK_SECRET` de GitHub Actions (job `despliegue-simulado`) es aparte: ahí se carga un valor propio y seguro; el deploy firma y valida con ese valor automáticamente. El `demo123` es solo para la prueba manual local/demo.
 
 ## Frontend
 
@@ -74,13 +75,14 @@ La demo usa un secreto de ejemplo público, `demo123`, para que quien evalúe pu
 - `public/styles/app.css` — layout y componentes.
 - `public/js/` — módulos ES: `main.js` (bootstrap), `api.js` (cliente HTTP),
   `crypto.js` (firma HMAC con Web Crypto), `curl.js` (comando equivalente),
+  `event-presets.js` (tipos predefinidos y payload de ejemplo por evento),
   `console-panel.js`, `events-panel.js` y `ops-panel.js`.
 - `public/assets/` — logo e íconos (favicon ico/png, apple-touch, android-chrome);
   `public/site.webmanifest` declara los íconos PWA.
 - Express sirve `/styles` y `/js` con `express.static`; `GET /` lleva CSP estricta
   (`default-src 'self'`) y headers `nosniff` / `Referrer-Policy: no-referrer`.
 
-Variables de entorno (sin dotenv: Node lee `.env` nativo con `--env-file-if-exists` en `dev` y `start`; crealo en la raíz y está en `.gitignore`):
+Variables de entorno (Node lee `.env` nativo con `--env-file-if-exists` en `dev` y `start`):
 
 ```bash
 # .env
@@ -91,21 +93,22 @@ WEBHOOK_RATE_LIMIT=120
 LOG_LEVEL=info
 ```
 
-| Variable               | Default          | Uso                                                |
-| ---------------------- | ---------------- | -------------------------------------------------- |
-| `PORT`                 | `3000`           | Puerto HTTP                                        |
+| Variable               | Default          | Uso                                                                        |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------- |
+| `PORT`                 | `3000`           | Puerto HTTP                                                                |
 | `WEBHOOK_SECRET`       | —                | Secreto HMAC obligatorio para `POST /api/webhooks` (demo local: `demo123`) |
-| `DATABASE_PATH`        | `data/events.db` | Archivo SQLite (`:memory:` en tests)               |
-| `WEBHOOK_RATE_LIMIT`   | `120`            | Máximo de POST por minuto por IP (`0` desactiva)   |
-| `LOG_LEVEL`            | `info`           | Nivel de pino (`silent` en tests)                  |
-| `GIT_SHA` / `BUILD_AT` | `dev` / —        | Inyectados por la CI en la imagen                  |
+| `DATABASE_PATH`        | `data/events.db` | Archivo SQLite (`:memory:` en tests)                                       |
+| `WEBHOOK_RATE_LIMIT`   | `120`            | Máximo de POST por minuto por IP (`0` desactiva)                           |
+| `LOG_LEVEL`            | `info`           | Nivel de pino (`silent` en tests)                                          |
+| `GIT_SHA` / `BUILD_AT` | `dev` / —        | Inyectados por la CI en la imagen                                          |
 
 ## Endpoints
 
-- `GET /` — dashboard con consola de prueba end-to-end: firma HMAC en el navegador
-  (Web Crypto, el secreto no se envía), envía firmado / sin firma / firma inválida /
-  payload inválido, muestra status, `x-request-id` y un `curl` equivalente; lista
-  eventos con filtro y límite, detalle, borrado y chequeo de `/health`, `/ready`, `/version`.
+- `GET /` — dashboard con consola de prueba end-to-end: select de tipo de evento con
+  payload de ejemplo editable (firma HMAC en el navegador con Web Crypto, el secreto no
+  se envía), envía firmado / sin firma / firma inválida / payload inválido, muestra
+  status, `x-request-id` y un `curl` equivalente; lista eventos con filtro select y
+  límite, detalle, borrado y chequeo de `/health`, `/ready`, `/version`.
 - `GET /docs` — Swagger UI; `GET /openapi.json` — contrato OpenAPI 3.
 - `POST /api/webhooks` — valida firma y payload, persiste y deduplica por `delivery`
   (idempotente: 202 con `duplicate: true` y mismo `id`). `401` firma inválida,
@@ -125,12 +128,6 @@ la aprobación manual pausa el job antes de imprimir `"Iniciando despliegue haci
 Solo corre en `main` (no en PRs) y despliega la imagen **por digest inmutable**
 (`ghcr.io/gortega-strix/api-demo@sha256:...`) que expone la plantilla central como
 `image-digest`.
-
-Configuración única en GitHub:
-
-1. `Settings > Environments > produccion`: agregar **Required reviewers** (vos).
-2. En el mismo environment: **Environment secret** `WEBHOOK_SECRET` con un valor
-   fuerte (ej. `openssl rand -hex 32`). No va como variable normal ni se commitea.
 
 Tras aprobar el deploy, el job levanta la imagen con ese secret, valida `/health`,
 `/ready`, `/version` (SHA del commit), `/metrics`, `/docs`, firma un webhook real

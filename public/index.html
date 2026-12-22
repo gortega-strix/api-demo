@@ -41,7 +41,13 @@
               <div class="field-row">
                 <label class="field"
                   >Evento
-                  <input id="wh-event" value="push" maxlength="64" autocomplete="off" />
+                  <select id="wh-event">
+                    <option value="push" selected>push</option>
+                    <option value="pull_request">pull_request</option>
+                    <option value="ping">ping</option>
+                    <option value="release">release</option>
+                    <option value="issues">issues</option>
+                  </select>
                 </label>
                 <label class="field"
                   >Delivery (opcional)
@@ -62,8 +68,9 @@
                 <input id="wh-secret" type="password" autocomplete="off" placeholder="demo123" />
               </label>
               <p class="hint">
-                La firma HMAC-SHA256 se calcula con Web Crypto sobre el body exacto que se envía; el secreto nunca se
-                manda a la API. Funciona en localhost o HTTPS.
+                Elegí el tipo de evento: se carga un payload de ejemplo editable. La firma HMAC-SHA256 se calcula con Web
+                Crypto sobre el body exacto que se envía; el secreto nunca se manda a la API. Funciona en localhost o
+                HTTPS.
               </p>
               <div class="actions">
                 <button id="btn-send-signed" class="primary" type="submit">Firmar y enviar</button>
@@ -104,7 +111,14 @@
           <div class="events-toolbar">
             <label class="field"
               >Filtrar por tipo
-              <input id="filter-type" placeholder="push, ping…" autocomplete="off" />
+              <select id="filter-type">
+                <option value="" selected>Todos los tipos</option>
+                <option value="push">push</option>
+                <option value="pull_request">pull_request</option>
+                <option value="ping">ping</option>
+                <option value="release">release</option>
+                <option value="issues">issues</option>
+              </select>
             </label>
             <label class="field narrow"
               >Mostrar
