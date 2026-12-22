@@ -71,6 +71,11 @@ test('GET / sirve el dashboard HTML sin estilos ni scripts inline y con CSP', as
   assert.match(res.text, /<script type="module" src="\/js\/main\.js"><\/script>/);
   assert.match(res.text, /href="\/styles\/tokens\.css"/);
   assert.match(res.text, /href="\/styles\/app\.css"/);
+  assert.match(res.text, /rel="icon" href="\/assets\/favicon\.ico"/);
+  assert.match(res.text, /rel="icon" type="image\/png" sizes="32x32" href="\/assets\/favicon-32x32\.png"/);
+  assert.match(res.text, /rel="apple-touch-icon" sizes="180x180" href="\/assets\/apple-touch-icon\.png"/);
+  assert.match(res.text, /rel="manifest" href="\/site\.webmanifest"/);
+  assert.match(res.text, /<img class="brand" src="\/assets\/logo\.png"/);
   assert.ok(!/<style[\s>]/i.test(res.text), 'no debe tener <style> inline');
   assert.ok(!/<script(?![^>]*\bsrc=)/i.test(res.text), 'no debe tener <script> inline');
   assert.match(String(res.headers['content-security-policy']), /default-src 'self'/);
@@ -91,6 +96,31 @@ test('GET estáticos sirve CSS y módulos JS con su content-type', async (): Pro
     assert.equal(js.status, 200, file);
     assert.match(String(js.headers['content-type']), /javascript/, file);
   }
+});
+
+test('GET assets sirve logo, favicons e íconos, y el manifest', async (): Promise<void> => {
+  for (const file of [
+    '/assets/logo.png',
+    '/assets/favicon-16x16.png',
+    '/assets/favicon-32x32.png',
+    '/assets/apple-touch-icon.png',
+    '/assets/android-chrome-192x192.png',
+    '/assets/android-chrome-512x512.png',
+  ]) {
+    const img = await request(app).get(file);
+    assert.equal(img.status, 200, file);
+    assert.match(String(img.headers['content-type']), /image\/png/, file);
+  }
+
+  const ico = await request(app).get('/assets/favicon.ico');
+  assert.equal(ico.status, 200);
+  assert.match(String(ico.headers['content-type']), /image\/(x-icon|vnd\.microsoft\.icon)/);
+
+  const manifest = await request(app).get('/site.webmanifest');
+  assert.equal(manifest.status, 200);
+  assert.match(String(manifest.headers['content-type']), /manifest\+json|application\/json/);
+  const parsed = JSON.parse(manifest.text) as { icons: Array<{ src: string }> };
+  assert.ok(parsed.icons.some((i) => i.src === '/assets/android-chrome-512x512.png'));
 });
 
 test('headers de seguridad básicos en las respuestas', async (): Promise<void> => {

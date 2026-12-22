@@ -1,6 +1,6 @@
 import { sendWebhook } from './api.js';
-import { buildCurl } from './curl.js';
 import { signWebhook } from './crypto.js';
+import { buildCurl } from './curl.js';
 
 export function initConsolePanel({ onSent } = {}) {
   const el = (id) => document.getElementById(id);

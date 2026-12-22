@@ -49,6 +49,6 @@ export async function fetchServiceStatus() {
       } catch (err) {
         return endpoint + ' → error ' + (err.message || err);
       }
-    })
+    }),
   );
 }

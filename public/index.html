@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>api-demo · Webhook receiver</title>
+    <link rel="icon" href="/assets/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#161a21" />
     <link rel="stylesheet" href="/styles/tokens.css" />
     <link rel="stylesheet" href="/styles/app.css" />
     <script type="module" src="/js/main.js"></script>
@@ -11,7 +17,10 @@
   <body>
     <header class="topbar">
       <div>
-        <h1>api-demo <small>Webhook receiver · HMAC-SHA256</small></h1>
+        <h1>
+          <img class="brand" src="/assets/logo.png" alt="" width="30" height="30" />
+          api-demo <small>Webhook receiver · HMAC-SHA256</small>
+        </h1>
         <p class="sub">Consola de prueba end-to-end: firmar, enviar, verificar y auditar el circuito completo.</p>
       </div>
       <nav aria-label="Recursos">
@@ -20,7 +29,6 @@
         <a href="/metrics">Metrics</a>
       </nav>
     </header>
-
     <main class="layout">
       <div class="col">
         <section class="panel" aria-labelledby="title-console">
@@ -64,7 +72,6 @@
                 <button id="btn-send-bad-payload" type="button">Probar payload invalido</button>
               </div>
             </form>
-
             <div class="result" aria-live="polite">
               <div class="result-head">
                 <span id="wh-status" class="pill idle">Sin respuesta todavía</span>
@@ -78,7 +85,6 @@
             </div>
           </div>
         </section>
-
         <section class="panel" aria-labelledby="title-ops">
           <div class="panel-head">
             <h2 id="title-ops">3 · Estado del servicio</h2>
@@ -89,7 +95,6 @@
           </div>
         </section>
       </div>
-
       <div class="col">
         <section class="panel" aria-labelledby="title-events">
           <div class="panel-head">
@@ -116,7 +121,6 @@
           <div id="list-status" class="status-line" role="status"></div>
           <ul class="events" id="list" aria-label="Eventos recibidos"></ul>
         </section>
-
         <section class="panel" aria-labelledby="title-detail">
           <div class="panel-head">
             <h2 id="title-detail">4 · Detalle del evento · GET /api/events/:id</h2>
@@ -127,7 +131,6 @@
         </section>
       </div>
     </main>
-
     <footer class="footer">
       api-demo · Receptor de webhooks de ejemplo · documentación en <a class="link" href="/docs">/docs</a>
     </footer>

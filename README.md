@@ -27,6 +27,8 @@ npm run build && npm start
 - `public/js/` — módulos ES: `main.js` (bootstrap), `api.js` (cliente HTTP),
   `crypto.js` (firma HMAC con Web Crypto), `curl.js` (comando equivalente),
   `console-panel.js`, `events-panel.js` y `ops-panel.js`.
+- `public/assets/` — logo e íconos (favicon ico/png, apple-touch, android-chrome);
+  `public/site.webmanifest` declara los íconos PWA.
 - Express sirve `/styles` y `/js` con `express.static`; `GET /` lleva CSP estricta
   (`default-src 'self'`) y headers `nosniff` / `Referrer-Policy: no-referrer`.
 

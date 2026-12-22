@@ -8,13 +8,7 @@ export async function signWebhook(rawBody, secret) {
     throw new Error('Web Crypto no disponible: abrí este dashboard por localhost o HTTPS');
   }
   const enc = new TextEncoder();
-  const key = await subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
+  const key = await subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const buf = await subtle.sign('HMAC', key, enc.encode(rawBody));
   const hex = Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, '0'))
