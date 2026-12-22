@@ -91,7 +91,18 @@ test('GET estáticos sirve CSS y módulos JS con su content-type', async (): Pro
   assert.equal(tokens.status, 200);
   assert.match(tokens.text, /--accent/);
 
-  for (const file of ['/js/main.js', '/js/crypto.js', '/js/api.js', '/js/console-panel.js', '/js/events-panel.js', '/js/ops-panel.js', '/js/curl.js']) {
+  for (const file of [
+    '/js/main.js',
+    '/js/crypto.js',
+    '/js/api.js',
+    '/js/console-panel.js',
+    '/js/events-panel.js',
+    '/js/ops-panel.js',
+    '/js/curl.js',
+    '/js/event-presets.js',
+    '/js/info-content.js',
+    '/js/info-modal.js',
+  ]) {
     const js = await request(app).get(file);
     assert.equal(js.status, 200, file);
     assert.match(String(js.headers['content-type']), /javascript/, file);
@@ -139,6 +150,18 @@ test('GET / incluye la consola de prueba de webhooks', async (): Promise<void> =
   assert.match(res.text, /Enviar firma invalida/);
 });
 
+test('GET / incluye botones de info por campo y modal dialog', async (): Promise<void> => {
+  const res = await request(app).get('/');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<dialog id="info-modal"/);
+  assert.match(res.text, /id="info-title"/);
+  assert.match(res.text, /id="info-body"/);
+  assert.match(res.text, /id="info-close"/);
+  for (const key of ['event', 'delivery', 'payload', 'secret', 'filter', 'limit']) {
+    assert.match(res.text, new RegExp(`data-info="${key}"`), key);
+  }
+});
+
 test('GET / usa selects con tipos predefinidos para evento y filtro', async (): Promise<void> => {
   const res = await request(app).get('/');
   assert.equal(res.status, 200);
@@ -148,7 +171,10 @@ test('GET / usa selects con tipos predefinidos para evento y filtro', async (): 
   for (const type of ['push', 'pull_request', 'ping', 'release', 'issues']) {
     assert.match(res.text, new RegExp(`<option value="${type}"`), type);
   }
-  const eventSelect = res.text.slice(res.text.indexOf('<select id="wh-event"'), res.text.indexOf('</select>', res.text.indexOf('<select id="wh-event"')));
+  const eventSelect = res.text.slice(
+    res.text.indexOf('<select id="wh-event"'),
+    res.text.indexOf('</select>', res.text.indexOf('<select id="wh-event"')),
+  );
   assert.match(eventSelect, /<option value="push" selected>/);
 });
 

@@ -1,10 +1,11 @@
-import './helpers/env.ts';
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import test from 'node:test';
 import { signWebhook } from '../public/js/crypto.js';
-import { EVENT_PRESETS, EVENT_TYPES, payloadTemplate } from '../public/js/event-presets.js';
 import { buildCurl, shellQuote } from '../public/js/curl.js';
+import { EVENT_PRESETS, EVENT_TYPES, payloadTemplate } from '../public/js/event-presets.js';
+import { INFO_CONTENT } from '../public/js/info-content.js';
+import './helpers/env.ts';
 
 test('signWebhook produce la misma firma HMAC-SHA256 que node:crypto', async (): Promise<void> => {
   const raw = JSON.stringify({ event: 'push', payload: { ref: 'refs/heads/main' } });
@@ -33,6 +34,22 @@ test('presets por tipo: cada evento demo tiene payload JSON editable', (): void 
   }
   assert.match(payloadTemplate('push'), /"ref": "refs\/heads\/main"/);
   assert.equal(payloadTemplate('desconocido'), '{}');
+});
+
+test('INFO_CONTENT explica cada campo con título y párrafos didácticos', (): void => {
+  const expected = ['event', 'delivery', 'payload', 'secret', 'filter', 'limit'] as const;
+  assert.deepEqual(Object.keys(INFO_CONTENT).sort(), expected.slice().sort());
+  for (const key of expected) {
+    const entry = INFO_CONTENT[key];
+    assert.ok(entry.title.length > 2, key);
+    assert.ok(Array.isArray(entry.paragraphs) && entry.paragraphs.length >= 1, key);
+    for (const paragraph of entry.paragraphs) {
+      assert.ok(typeof paragraph === 'string' && paragraph.length > 10, key);
+    }
+  }
+  assert.match(INFO_CONTENT.secret.paragraphs.join(' '), /HMAC/);
+  assert.match(INFO_CONTENT.delivery.paragraphs.join(' '), /idempot/i);
+  assert.match(INFO_CONTENT.payload.paragraphs.join(' '), /JSON/);
 });
 
 test('shellQuote escapa comillas simples', (): void => {

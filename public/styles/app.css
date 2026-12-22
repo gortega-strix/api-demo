@@ -154,6 +154,35 @@ a:hover {
   font-weight: 500;
 }
 
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-head label {
+  cursor: pointer;
+}
+
+.info-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -422,6 +451,55 @@ details pre {
 .ops-out {
   min-height: 56px;
   white-space: pre-wrap;
+}
+
+/* Modal de ayuda */
+.modal {
+  width: min(540px, calc(100vw - 32px));
+  max-height: min(75vh, 560px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-4);
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.modal-body p {
+  margin: 0;
+}
+
+.modal-close {
+  font-size: 12px;
 }
 
 /* Footer */

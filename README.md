@@ -76,6 +76,8 @@ La demo usa un secreto de ejemplo público, `demo123`, para que quien evalúe pu
 - `public/js/` — módulos ES: `main.js` (bootstrap), `api.js` (cliente HTTP),
   `crypto.js` (firma HMAC con Web Crypto), `curl.js` (comando equivalente),
   `event-presets.js` (tipos predefinidos y payload de ejemplo por evento),
+  `info-content.js` (textos de ayuda por campo) e `info-modal.js` (modal nativo de
+  ayuda: cada campo tiene un botón **i** que abre el `<dialog>`),
   `console-panel.js`, `events-panel.js` y `ops-panel.js`.
 - `public/assets/` — logo e íconos (favicon ico/png, apple-touch, android-chrome);
   `public/site.webmanifest` declara los íconos PWA.
@@ -106,7 +108,8 @@ LOG_LEVEL=info
 
 - `GET /` — dashboard con consola de prueba end-to-end: select de tipo de evento con
   payload de ejemplo editable (firma HMAC en el navegador con Web Crypto, el secreto no
-  se envía), envía firmado / sin firma / firma inválida / payload inválido, muestra
+  se envía), botón **i** en cada campo que abre un modal con explicación de uso,
+  envía firmado / sin firma / firma inválida / payload inválido, muestra
   status, `x-request-id` y un `curl` equivalente; lista eventos con filtro select y
   límite, detalle, borrado y chequeo de `/health`, `/ready`, `/version`.
 - `GET /docs` — Swagger UI; `GET /openapi.json` — contrato OpenAPI 3.

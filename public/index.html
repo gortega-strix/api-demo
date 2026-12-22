@@ -29,6 +29,7 @@
         <a href="/metrics">Metrics</a>
       </nav>
     </header>
+
     <main class="layout">
       <div class="col">
         <section class="panel" aria-labelledby="title-console">
@@ -39,8 +40,19 @@
           <div class="panel-body">
             <form id="webhook-form" novalidate>
               <div class="field-row">
-                <label class="field"
-                  >Evento
+                <div class="field">
+                  <div class="field-head">
+                    <label for="wh-event">Evento</label>
+                    <button
+                      class="info-btn"
+                      type="button"
+                      data-info="event"
+                      aria-label="Más información sobre Evento"
+                      title="Más información"
+                    >
+                      i
+                    </button>
+                  </div>
                   <select id="wh-event">
                     <option value="push" selected>push</option>
                     <option value="pull_request">pull_request</option>
@@ -48,29 +60,62 @@
                     <option value="release">release</option>
                     <option value="issues">issues</option>
                   </select>
-                </label>
-                <label class="field"
-                  >Delivery (opcional)
+                </div>
+                <div class="field">
+                  <div class="field-head">
+                    <label for="wh-delivery">Delivery (opcional)</label>
+                    <button
+                      class="info-btn"
+                      type="button"
+                      data-info="delivery"
+                      aria-label="Más información sobre Delivery"
+                      title="Más información"
+                    >
+                      i
+                    </button>
+                  </div>
                   <input
                     id="wh-delivery"
                     maxlength="128"
                     autocomplete="off"
                     placeholder="demo-1 — repetilo para dedupe"
                   />
-                </label>
+                </div>
               </div>
-              <label class="field"
-                >Payload (JSON)
+              <div class="field">
+                <div class="field-head">
+                  <label for="wh-payload">Payload (JSON)</label>
+                  <button
+                    class="info-btn"
+                    type="button"
+                    data-info="payload"
+                    aria-label="Más información sobre Payload"
+                    title="Más información"
+                  >
+                    i
+                  </button>
+                </div>
                 <textarea id="wh-payload" spellcheck="false">{"ref":"refs/heads/main"}</textarea>
-              </label>
-              <label class="field"
-                >WEBHOOK_SECRET (queda solo en tu navegador)
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <label for="wh-secret">WEBHOOK_SECRET (queda solo en tu navegador)</label>
+                  <button
+                    class="info-btn"
+                    type="button"
+                    data-info="secret"
+                    aria-label="Más información sobre WEBHOOK_SECRET"
+                    title="Más información"
+                  >
+                    i
+                  </button>
+                </div>
                 <input id="wh-secret" type="password" autocomplete="off" placeholder="demo123" />
-              </label>
+              </div>
               <p class="hint">
-                Elegí el tipo de evento: se carga un payload de ejemplo editable. La firma HMAC-SHA256 se calcula con Web
-                Crypto sobre el body exacto que se envía; el secreto nunca se manda a la API. Funciona en localhost o
-                HTTPS.
+                Elegí el tipo de evento: se carga un payload de ejemplo editable. Tocá el botón <strong>i</strong> de
+                cada campo para ver su explicación. La firma HMAC-SHA256 se calcula con Web Crypto sobre el body exacto
+                que se envía; el secreto nunca se manda a la API. Funciona en localhost o HTTPS.
               </p>
               <div class="actions">
                 <button id="btn-send-signed" class="primary" type="submit">Firmar y enviar</button>
@@ -102,6 +147,7 @@
           </div>
         </section>
       </div>
+
       <div class="col">
         <section class="panel" aria-labelledby="title-events">
           <div class="panel-head">
@@ -109,8 +155,19 @@
             <span class="count" id="count">—</span>
           </div>
           <div class="events-toolbar">
-            <label class="field"
-              >Filtrar por tipo
+            <div class="field">
+              <div class="field-head">
+                <label for="filter-type">Filtrar por tipo</label>
+                <button
+                  class="info-btn"
+                  type="button"
+                  data-info="filter"
+                  aria-label="Más información sobre el filtro por tipo"
+                  title="Más información"
+                >
+                  i
+                </button>
+              </div>
               <select id="filter-type">
                 <option value="" selected>Todos los tipos</option>
                 <option value="push">push</option>
@@ -119,16 +176,27 @@
                 <option value="release">release</option>
                 <option value="issues">issues</option>
               </select>
-            </label>
-            <label class="field narrow"
-              >Mostrar
+            </div>
+            <div class="field narrow">
+              <div class="field-head">
+                <label for="filter-limit">Mostrar</label>
+                <button
+                  class="info-btn"
+                  type="button"
+                  data-info="limit"
+                  aria-label="Más información sobre el límite"
+                  title="Más información"
+                >
+                  i
+                </button>
+              </div>
               <select id="filter-limit">
                 <option value="10">10</option>
                 <option value="20" selected>20</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
               </select>
-            </label>
+            </div>
             <button id="refresh" type="button">Actualizar</button>
             <button id="clear-events" class="danger" type="button">Borrar eventos</button>
           </div>
@@ -145,6 +213,15 @@
         </section>
       </div>
     </main>
+
+    <dialog id="info-modal" class="modal" aria-labelledby="info-title">
+      <div class="modal-head">
+        <h2 id="info-title">Información</h2>
+        <button id="info-close" class="modal-close" type="button" aria-label="Cerrar">Cerrar</button>
+      </div>
+      <div class="modal-body" id="info-body"></div>
+    </dialog>
+
     <footer class="footer">
       api-demo · Receptor de webhooks de ejemplo · documentación en <a class="link" href="/docs">/docs</a>
     </footer>
